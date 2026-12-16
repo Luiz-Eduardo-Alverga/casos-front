@@ -14,8 +14,8 @@
 > edição sem reconectar (decisão #41). Ver "Testes feitos e pendências".
 >
 > **Publicado na `master` em 2026-12-16 (merge `c954422`):** ChatGPT e Codex e o sheet "Assistentes de IA"
-> (decisões #42 a #48). Sem migração e sem variável nova. **Na `dev`, falta publicar:** o símbolo da OpenAI no
-> ChatGPT e no Codex (decisão #49). O login de ponta
+> (decisões #42 a #48). Sem migração e sem variável nova. O símbolo da OpenAI no
+> ChatGPT e no Codex (decisão #49) foi publicado no mesmo dia (merge `bd0e50e`). O login de ponta
 > a ponta no ChatGPT e no Codex **ainda não foi testado**: ver "Testes feitos e pendências".
 >
 > Onde este documento diz "o Claude", vale para os quatro clientes, salvo quando o texto cita um deles.
