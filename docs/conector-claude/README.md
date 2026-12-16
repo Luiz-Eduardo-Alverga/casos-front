@@ -553,8 +553,8 @@ Pendente:
 - `npm run lint` não roda no Next 16 (`next lint` foi removido; o script trata `lint` como pasta).
   Por enquanto, rodar `npx eslint <arquivos>`.
 - O aviso "Claude desconectado" foi corrigido (`mutateAsync`) depois do teste e não foi reconferido.
-- Casos de teste criados na API de dev, para excluir: 104140, 104141, 104143 e o lote de teste
-  104305 (pai), 104306, 104307, 104308 (com as relações entre eles).
+- **Não excluir** 104140, 104141, 104143 nem 104305 a 104308: eram casos de teste, mas a base de dev
+  foi restaurada de uma cópia da produção (visto em 2026-12-16) e esses números agora são casos reais.
 
 ## Protótipo
 
@@ -1224,7 +1224,7 @@ tabela da especificação bate, com uma exceção, descrita abaixo. Decidido pel
   texto vazio (decisão #9 de [`casos/`](../casos/decisoes.md)), e o `PATCH` pode fazer o mesmo.
 
 - [x] Fase 0 (2026-12-16)
-- [x] Parte 1: data limite não é limpa ao marcar Requisito Incompleto (`(reports)`) (2026-12-16). `use-report-acoes.tsx`, `compute-caso-edit-save.ts` e `caso-resumo-status-actions.tsx`. Conferido com eslint, build e a simulação dos 7 estados (nenhum resultado traz mais `dataLimite`; o dev 631 continua). Falta conferir na tela, pela listagem e pela edição (critério 10)
+- [x] Parte 1: data limite não é limpa ao marcar Requisito Incompleto (`(reports)`) (2026-12-16). `use-report-acoes.tsx`, `compute-caso-edit-save.ts` e `caso-resumo-status-actions.tsx`. Conferido com eslint, build e a simulação dos 7 estados (nenhum resultado traz mais `dataLimite`; o dev 631 continua). Conferido na tela com a API de dev: 105390 pela listagem e 105472 pela edição foram para caso 8, análise 21 e dev 631 com a data limite intacta; na listagem, os incompletos aparecem agrupados por prazo. O caso "análise já em 21" do critério 10 só foi conferido na simulação
 - [ ] Parte 2: base compartilhada (`atualizar-caso.ts`, `criar-anotacao.ts`, `lib/casos/edicao/`)
 - [ ] Parte 3: anotação e edição de caso (as três ferramentas, instruções e `softflow_eu`)
 - [ ] Parte 4: reports no conector (`status_analise` e as regras da tabela)

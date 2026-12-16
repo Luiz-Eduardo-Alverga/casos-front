@@ -46,8 +46,8 @@ coberto.
 - **Reports: Requisito Incompleto não limpa mais a data limite** (2026-12-16, na `dev`). Vale para a
   listagem e a edição (decisão #1 de [`reports/`](reports/decisoes.md)). O report incompleto passa a
   contar prazo na listagem e pode aparecer em "Vencidos"; os que já perderam a data continuam sem ela.
-  Conferido com eslint, build e a simulação das regras de edição. Falta marcar um report na tela e
-  confirmar que o legado mantém a data.
+  Conferido com eslint, build e na tela com a API de dev, pela listagem e pela edição: a data continuou
+  a mesma. Falta publicar.
 
 - **Conector do Claude: contexto do Brainiac** (2026-11-25, na `dev`). As instruções do servidor MCP
   e o `softflow_eu` apontam a skill `xp-planejar` do catálogo do Brainiac. O modal "Conexão com o
@@ -75,7 +75,7 @@ coberto.
   por cursor) e as instruções combinam o Brainiac para buscar no conteúdo. `softflow_agenda` mostra o
   que fazer agora na sprint atual, como o Painel; a de outra pessoa exige `audit-all-users`
   (decisão #33). Migração `0013` aplicada no banco do `.env`. Conferido na API de dev (lote de 3 com
-  falha e retomada, casos 104305 a 104308 para excluir). Falta testar com uma conexão real no
+  falha e retomada, casos de teste apagados quando a base foi restaurada). Falta testar com uma conexão real no
   Claude, aplicar a `0013` na produção se o banco for outro, publicar e ajustar o passo 7 da skill
   `xp-planejar` no Brainiac. Ver [`conector-claude/`](conector-claude/README.md).
 
