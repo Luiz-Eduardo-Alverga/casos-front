@@ -2,9 +2,10 @@ import { api } from "@/lib/axios";
 import type { AuthorizationHeader } from "@/lib/auxiliar/catalogos";
 import { buildCasoCreatePayload } from "@/lib/casos/payload";
 import { criarCaso } from "@/lib/casos/criar-caso";
-import { getPublicOrigin, PREVIA_TTL_MS } from "@/lib/conector-claude/config";
+import { getPublicOrigin, PREVIA_TTL_MS, type TipoCliente } from "@/lib/conector-claude/config";
 import { gerarTokenAleatorio } from "@/lib/conector-claude/crypto";
 import { comTokenDaConexao } from "@/lib/conector-claude/legacy-token";
+import { linhaOrigem } from "@/lib/conector-claude/linha-origem";
 import {
   getPreviaDaConexao,
   insertPrevia,
@@ -63,11 +64,6 @@ export interface ResumoPrevia {
   resumo: string;
   descricao: string;
   informacoesAdicionais: string;
-}
-
-/** Linha de origem do caso (decisão #8). */
-export function linhaOrigemClaude(nome: string): string {
-  return `Aberto pelo Claude (conector Softflow) por ${nome}.`;
 }
 
 export function erroDaApi(error: unknown, padrao: string): string {
@@ -140,13 +136,13 @@ export async function prepararCaso(session: ConectorSession, input: PrepararCaso
 
 /**
  * Resolve um caso (nomes, padrões, pendências) e monta o payload da criação, sem gravar nada.
- * `linhaOrigem` substitui a linha da decisão #8 (o lote acrescenta o pai e o tamanho).
+ * `detalheOrigem` completa a linha de origem da decisão #8 (o lote acrescenta o pai e o tamanho).
  */
 export async function resolverCaso(
   session: ConectorSession,
   cat: CatalogosCache,
   input: PrepararCasoInput,
-  opcoes: { linhaOrigem?: string } = {},
+  opcoes: { detalheOrigem?: string } = {},
 ): Promise<{ payload: CasoCreatePayload; resumo: ResumoPrevia }> {
   const { appUser } = session;
   const pendencias: string[] = [];
@@ -256,7 +252,10 @@ export async function resolverCaso(
     if (!descricao) pendencias.push("Descrição vazia.");
 
     const extras = String(input.informacoes_adicionais ?? "").trim();
-    const informacoesAdicionais = [extras, opcoes.linhaOrigem ?? linhaOrigemClaude(appUser.nome)]
+    const informacoesAdicionais = [
+      extras,
+      linhaOrigem(session.conexao.tipoCliente as TipoCliente, appUser.nome, opcoes.detalheOrigem),
+    ]
       .filter(Boolean)
       .join("\n\n");
     const naoPlanejado = input.nao_planejado === true;

@@ -11,7 +11,7 @@ export type AuthorizationHeader = { Authorization: string };
 /** A conexão perdeu o token Soft Flow (refresh recusado): a pessoa precisa reconectar. */
 export class ConexaoExpiradaError extends Error {
   constructor() {
-    super("Conexão com o Softflow expirada; reconecte o Claude");
+    super("Conexão com o Softflow expirada; conecte o assistente de novo");
     this.name = "ConexaoExpiradaError";
   }
 }

@@ -9,7 +9,7 @@ function oauthError(error: string, description: string, status = 400) {
   return Response.json({ error, error_description: description }, { status });
 }
 
-/** Dynamic Client Registration (RFC 7591). Só aceita os endereços de retorno do Claude (decisão #4). */
+/** Dynamic Client Registration (RFC 7591). Só aceita os endereços de retorno da lista (decisões #4, #24 e #42). */
 export async function POST(request: Request) {
   const rl = rateLimitByKey({
     key: `oauth-register:${getRequestIp(request)}`,
@@ -31,8 +31,18 @@ export async function POST(request: Request) {
     return oauthError("invalid_client_metadata", "Metadados do cliente inválidos");
   }
   const data = parsed.data;
+  // Dados do próprio cliente, sem segredo: mostram o que uma plataforma nova pede quando é recusada.
+  const logRecusa = (motivo: string) =>
+    console.warn(
+      `[conector-claude] Registro recusado (${motivo}): ${JSON.stringify({
+        client_name: data.client_name,
+        redirect_uris: data.redirect_uris.slice(0, 5).map((u) => u.slice(0, 200)),
+        auth: data.token_endpoint_auth_method?.slice(0, 50),
+      })}`,
+    );
 
   if (!data.redirect_uris.every(isRedirectUriPermitida)) {
+    logRecusa("redirect_uri");
     return oauthError(
       "invalid_redirect_uri",
       "Endereço de retorno não permitido para este servidor",
@@ -42,6 +52,7 @@ export async function POST(request: Request) {
     data.token_endpoint_auth_method &&
     data.token_endpoint_auth_method !== "none"
   ) {
+    logRecusa("auth_method");
     return oauthError(
       "invalid_client_metadata",
       "Só clientes públicos (token_endpoint_auth_method=none)",
@@ -51,7 +62,7 @@ export async function POST(request: Request) {
   try {
     const cliente = await insertOauthCliente({
       id: gerarTokenAleatorio(16),
-      nome: data.client_name?.trim() || "Claude",
+      nome: data.client_name?.trim() || "Cliente sem nome",
       redirectUris: data.redirect_uris,
     });
 

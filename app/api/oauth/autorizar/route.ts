@@ -5,7 +5,6 @@ import { jsonError, jsonOk } from "@/lib/api-db/responses";
 import {
   CODIGO_TTL_MS,
   getPublicOrigin,
-  tipoClienteDoRedirect,
 } from "@/lib/conector-claude/config";
 import { gerarTokenAleatorio, hashToken } from "@/lib/conector-claude/crypto";
 import {
@@ -33,7 +32,7 @@ function origemPermitida(request: Request): boolean {
 /**
  * "Permitir acesso" / "Cancelar" da tela `/oauth/autorizar`.
  * Corpo: os parâmetros do pedido OAuth + `acao` ("permitir" | "cancelar") + `senha` (só em
- * "permitir", decisão #14). Responde `{ data: { redirectTo } }` com a URL de volta ao Claude.
+ * "permitir", decisão #14). Responde `{ data: { redirectTo } }` com a URL de volta ao cliente.
  */
 export async function POST(request: Request) {
   if (!origemPermitida(request)) {
@@ -56,7 +55,7 @@ export async function POST(request: Request) {
     // Pedido inválido nunca redireciona (decisão #4): a tela mostra o erro.
     return jsonError(validado.motivo, 400);
   }
-  const { pedido, cliente } = validado;
+  const { pedido, cliente, tipoCliente } = validado;
 
   if (acao === "cancelar") {
     return jsonOk({
@@ -119,7 +118,7 @@ export async function POST(request: Request) {
       appUserId,
       clienteId: cliente.id,
       legacyTokenCifrado: cifrarTokenLegacy(tokenLegacy),
-      tipoCliente: tipoClienteDoRedirect(pedido.redirect_uri),
+      tipoCliente,
     });
 
     const codigo = gerarTokenAleatorio();

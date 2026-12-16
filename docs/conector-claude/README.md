@@ -1445,7 +1445,7 @@ Decidido pelo Claude Code:
 - **Espaçamentos** de 10, 12, 14 e 20 px do protótipo vão para a escala 8/16/24. Nenhum token novo.
 
 - [x] Fase 0 (2026-12-16)
-- [ ] Parte 1: login e tipos
+- [x] Parte 1: login e tipos (2026-12-16). Emissor anunciado nos metadados; endereço fixo do ChatGPT e `/callback/<id>` do Codex na lista; `resolverTipoCliente(redirectUri, nomeCliente)` no lugar de `tipoClienteDoRedirect`, chamado só em `validarPedidoAutorizacao`, que devolve `tipoCliente` à página e à rota; `lib/conector-claude/linha-origem.ts` com a linha dos quatro clientes (abertura, lote e edição); registro recusado no log; textos sem "Claude" nas instruções e na conexão expirada. Conferido: 12 endereços aceitos com o tipo certo e 24 recusados (critério 7), a linha nos quatro tipos com e sem lote e preservada na edição, metadados e três recusas do registro no dev server, eslint e build. Nenhum registro aceito foi feito no dev server, porque o banco do `.env` é o da produção; o login de ponta a ponta fica para o teste real
 - [ ] Parte 2: telas e documentação
 
 ### Plano de implementação (original)
