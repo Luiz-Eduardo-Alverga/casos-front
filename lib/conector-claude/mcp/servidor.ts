@@ -2,10 +2,12 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { temPermissao, type ConectorSession } from "@/lib/api-db/with-conector-permission";
 import { comTokenDaConexao } from "@/lib/conector-claude/legacy-token";
+import { anotarCaso } from "./anotacao";
 import { abrirCaso, erroDaApi, prepararCaso } from "./caso";
 import { montarAgenda } from "./agenda";
 import { abrirCasos, MAX_CASOS_LOTE, MIN_CASOS_LOTE, prepararCasos } from "./lote";
 import { buscarCasos } from "./busca";
+import { editarCaso, prepararEdicao } from "./edicao";
 import { consultarCaso, SECOES_CONSULTA } from "./consulta";
 import {
   filtrarPorBusca,
@@ -41,6 +43,8 @@ const INSTRUCOES = [
   "Para planejar uma funcionalidade ou escrever o texto de um caso, use a skill xp-planejar do catálogo do Brainiac: se as ferramentas do Brainiac estiverem na conversa, leia-a com brainiac_skills_list (vault \"engenharia\", busca \"xp-planejar\") e brainiac_skill_read antes de começar, e siga o passo 7 dela para abrir o caso. Se o Brainiac não estiver conectado, avise a pessoa uma vez que o planejamento fica sem o contexto dos produtos e que ela pode conectá-lo (o endereço está no Softflow, menu do usuário → Claude). Abrir um caso já planejado não depende do Brainiac.",
   "Para implementar, testar ou revisar um caso, chame softflow_consultar_caso com o número antes de começar: ela traz descrição, anotações, clientes, relações e anexos.",
   "Funcionalidade dividida em vários casos: use softflow_preparar_casos com um caso pai (novo ou existente) e as partes na ordem de execução; mostre a prévia do lote inteiro e só abra com o ok.",
+  "Para editar um caso ou report: 1) leia-o com softflow_consultar_caso; 2) chame softflow_preparar_edicao só com os campos que mudam; 3) mostre a prévia (de → para) e pergunte se pode gravar; 4) só com a confirmação, chame softflow_editar_caso. Descrição e informações adicionais substituem o texto inteiro: parta do texto atual.",
+  "Para registrar uma anotação, use softflow_anotar_caso quando a pessoa pedir. Se o texto for seu, mostre antes de gravar. Para editar e anotar juntos, mande a anotação em softflow_preparar_edicao.",
   "Para pesquisar casos pelo conteúdo, combine o Brainiac (notas de caso e especificações) com softflow_buscar_casos e confirme os candidatos com softflow_consultar_caso.",
   "Para \"o que eu tenho para fazer hoje\", use softflow_agenda.",
 ].join("\n");
@@ -58,13 +62,14 @@ export function criarServidorMcp(session: ConectorSession): McpServer {
   );
   const { appUser, permissions } = session;
   const podeAbrir = temPermissao(permissions, "create-case");
+  const podeEditar = temPermissao(permissions, "edit-case");
 
   server.registerTool(
     "softflow_eu",
     {
       title: "Quem sou eu no Softflow",
       description:
-        "Mostra a pessoa conectada (nome, registro, setor), se ela pode abrir casos e os projetos do setor dela, para sugerir o projeto padrão.",
+        "Mostra a pessoa conectada (nome, registro, setor), se ela pode abrir e editar casos e os projetos do setor dela, para sugerir o projeto padrão.",
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => {
@@ -76,6 +81,7 @@ export function criarServidorMcp(session: ConectorSession): McpServer {
           [
             `Pessoa: ${appUser.nome} (registro ${appUser.legacyUserId}), setor ${appUser.setor}.`,
             `Pode abrir casos: ${podeAbrir ? "sim" : "não (só consulta)"}.`,
+            `Pode editar casos: ${podeEditar ? "sim" : "não"}.`,
             "Contexto dos produtos: conecte também o Brainiac e use a skill xp-planejar do catálogo dele.",
             "",
             `Projetos do setor ${appUser.setor}:`,
@@ -95,7 +101,7 @@ export function criarServidorMcp(session: ConectorSession): McpServer {
     {
       title: "Buscar opções do Softflow",
       description:
-        "Busca até 15 opções (id e nome) de um catálogo usado na abertura de caso: produto, versao, modulo, projeto, pessoa, categoria, importancia, origem ou status (status serve para softflow_buscar_casos). Versão e módulo exigem produto_id.",
+        "Busca até 15 opções (id e nome) de um catálogo usado na abertura e na edição de caso: produto, versao, modulo, projeto, pessoa, categoria, importancia, origem ou status (status serve para softflow_buscar_casos e softflow_preparar_edicao). Versão e módulo exigem produto_id.",
       inputSchema: {
         tipo: z.enum(TIPOS_OPCAO).describe("Catálogo a consultar"),
         busca: z.string().optional().describe("Parte do nome (sem acento, sem caixa)"),
@@ -301,6 +307,98 @@ export function criarServidorMcp(session: ConectorSession): McpServer {
         return texto(r.texto, r.erro);
       } catch (error) {
         return texto(`Não foi possível abrir o lote: ${erroDaApi(error, "erro")}.`, true);
+      }
+    },
+  );
+
+  server.registerTool(
+    "softflow_preparar_edicao",
+    {
+      title: "Preparar prévia de edição",
+      description:
+        "Resolve e valida a edição de um caso que já existe e devolve a prévia \"de → para\" com um código. Não altera nada. Mande só os campos que mudam: campo ausente fica como está. descricao e informacoes_adicionais substituem o texto inteiro, então parta do texto atual (softflow_consultar_caso). Produto, flags, clientes, relações e anexos se editam na tela. Mostre a prévia à pessoa antes de gravar.",
+      inputSchema: {
+        registro: idSchema.describe("Número do caso"),
+        resumo: z.string().optional().describe("Resumo (título) novo"),
+        descricao: z.string().optional().describe("Descrição completa nova, o texto inteiro"),
+        informacoes_adicionais: z.string().optional().describe("Texto inteiro; vazio limpa"),
+        projeto_id: idSchema.optional().describe("ID do projeto (sprint)"),
+        versao: idSchema.optional().describe("Versão do produto do caso: id (sequência) de softflow_buscar_opcoes ou o texto exato"),
+        modulo: z.string().optional().describe("Nome do módulo do produto do caso; vazio limpa"),
+        importancia: idSchema.optional().describe("Nível de importância"),
+        categoria_id: idSchema.optional().describe("ID da categoria"),
+        origem_id: idSchema.optional().describe("ID da origem"),
+        nao_planejado: z.boolean().optional().describe("Caso não planejado"),
+        dev_id: idSchema.optional().describe("ID da pessoa dev atribuída"),
+        qa_id: idSchema.optional().describe("ID da pessoa de QA; \"0\" tira o QA"),
+        relator_id: idSchema.optional().describe("ID do relator"),
+        status: idSchema.optional().describe("Status do caso por nome (ex.: SUSPENSO) ou id"),
+        anotacao: z.string().optional().describe("Anotação a gravar junto com a edição, se a pessoa quiser explicar o motivo"),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (input) => {
+      if (!podeEditar) return semPermissao("editar casos");
+      try {
+        const r = await prepararEdicao(session, input);
+        return texto(r.texto, r.erro);
+      } catch (error) {
+        return texto(`Não foi possível preparar a edição: ${erroDaApi(error, "erro")}.`, true);
+      }
+    },
+  );
+
+  server.registerTool(
+    "softflow_editar_caso",
+    {
+      title: "Gravar edição de caso",
+      description:
+        "Grava a edição exatamente como na prévia de softflow_preparar_edicao, e a anotação, se houver. Só chame depois de a pessoa confirmar a prévia no chat. É recusada se um dos campos mudou no Softflow depois da prévia. Repetir o mesmo código não grava de novo; se só a anotação falhou, tenta só a anotação.",
+      inputSchema: {
+        codigo_previa: z.string().describe("Código da prévia de edição (pe_...)"),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async ({ codigo_previa }) => {
+      if (!podeEditar) return semPermissao("editar casos");
+      try {
+        const r = await editarCaso(session, codigo_previa);
+        return texto(r.texto, r.erro);
+      } catch (error) {
+        return texto(`Não foi possível gravar a edição: ${erroDaApi(error, "erro")}.`, true);
+      }
+    },
+  );
+
+  server.registerTool(
+    "softflow_anotar_caso",
+    {
+      title: "Anotar em caso",
+      description:
+        "Grava uma anotação num caso ou report, em nome da pessoa conectada, direto (sem prévia). Só use quando a pessoa pedir; se o texto for seu, mostre a ela antes. Editar e excluir anotação ficam na tela.",
+      inputSchema: {
+        registro: idSchema.describe("Número do caso"),
+        texto: z.string().describe("Texto da anotação"),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    async ({ registro, texto: anotacao }) => {
+      if (!temPermissao(permissions, "list-case")) return semPermissao("anotar em casos");
+      try {
+        const r = await anotarCaso(session, registro, anotacao);
+        return texto(r.texto, r.erro);
+      } catch (error) {
+        return texto(`Não foi possível anotar: ${erroDaApi(error, "erro")}.`, true);
       }
     },
   );

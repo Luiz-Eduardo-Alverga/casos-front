@@ -52,6 +52,9 @@ async function fetchCasoSnapshot(
  * report passa a Concluído, agenda a DM no Discord para o relator e o responsável pelo feedback.
  * Usado pela rota `PATCH /api/projeto-casos/[id]` e pelo conector do Claude.
  *
+ * `opcoes.ultimaAnotacao` substitui, na DM, a última anotação do caso: a edição pelo conector grava
+ * a anotação depois do PATCH, e é ela que explica a conclusão.
+ *
  * O caso é lido antes do PATCH, para saber se já estava concluído. Erros da API (axios) são
  * propagados para quem chamou tratar.
  */
@@ -59,6 +62,7 @@ export async function atualizarCaso(
   authorizationHeader: AuthorizationHeader,
   id: string,
   body: unknown,
+  opcoes: { ultimaAnotacao?: string } = {},
 ): Promise<AtualizarCasoResult> {
   const goingToConcluido =
     Number((body as { status?: unknown } | null)?.status) ===
@@ -83,10 +87,11 @@ export async function atualizarCaso(
     snapshot
   ) {
     const registro = Number(snapshot.caso?.id) || Number(id);
-    scheduleDiscordReportConcluidoNotify(
-      authorizationHeader,
-      buildReportConcluidoNotifyInput(snapshot, registro),
-    );
+    const input = buildReportConcluidoNotifyInput(snapshot, registro);
+    scheduleDiscordReportConcluidoNotify(authorizationHeader, {
+      ...input,
+      ultimaAnotacao: opcoes.ultimaAnotacao?.trim() || input.ultimaAnotacao,
+    });
   }
 
   return { status: response.status, data: response.data };
