@@ -248,3 +248,8 @@ Claude, 2026-11-19, com protótipo em [`prototipo/`](prototipo/).
     o conector não cria regra nova). O layout de quem só tem `edit-report` não salva os campos do
     formulário, só as ações do rodapé; a aba Anotações não pede permissão de edição nem trava com o
     caso bloqueado. Decisão tomada no planejamento, a partir do código.
+
+41. **Quem já está conectado ganha a edição e a anotação sem reconectar.** **Por quê:** escolha do
+    usuário (2026-12-16). As permissões são recalculadas a cada chamada e nenhuma edição é gravada sem o
+    ok no chat. Como a tela que essas pessoas autorizaram dizia que o Claude não edita casos, a squad é
+    avisada ao publicar.

@@ -4,6 +4,8 @@
 > sem verificação no navegador). Completar ao mexer no módulo. Protótipo da refatoração da
 > listagem em [`prototipo/`](prototipo/) (referência visual; onde diverge do código, o código vence).
 
+Decisões em [`decisoes.md`](decisoes.md).
+
 ## O que é
 
 Report é a ocorrência que vem de cliente ou suporte, com SLA e análise. É um caso com

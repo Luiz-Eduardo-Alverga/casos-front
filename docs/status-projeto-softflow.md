@@ -189,6 +189,10 @@ coberto.
 
 ## ❌ Pendências conhecidas, ainda não endereçadas
 
+- **Reports: marcar Requisito Incompleto pela listagem limpa a data limite** (visto em 2026-12-16). Não
+  deve limpar (decisão #1 de [`reports/`](reports/decisoes.md)). Correção especificada na Parte 1 da
+  próxima mudança do [`conector-claude/`](conector-claude/README.md).
+
 - **DM do Discord não sai: token do bot inválido** (achado em 2026-11-19). O Discord recusa o
   `DISCORD_BOT_TOKEN` (`TokenInvalid`) no `.env` local e, segundo o usuário, a DM também não chega
   em produção. O resto do caminho está certo (regra de "Não planejado", `usuario_discord`, opt-out).
@@ -236,7 +240,7 @@ planejado"** (ou com a seção "Próxima mudança planejada") e aparece aqui.
 - **Conector do Claude: editar caso e anotar** (planejado em 2026-12-16). Editar textos, planejamento,
   pessoas e status de casos e reports, com prévia "de → para", e escrever anotação pelo chat.
   Especificação em [`conector-claude/`](conector-claude/README.md), seção "Próxima mudança planejada";
-  decisões #34 a #40.
+  decisões #34 a #41.
 - **Avisos: rascunhos e avisos enviados**: o botão "Salvar rascunho" ficou fora do envio de
   avisos até existir uma tela para ver e retomar rascunhos e enviados (decisão #13 de
   [`avisos/`](avisos/decisoes.md)).

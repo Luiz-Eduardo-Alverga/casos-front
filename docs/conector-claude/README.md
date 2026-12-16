@@ -13,7 +13,7 @@
 > [`deploy/`](../deploy/README.md#conector-do-claude-apimcp)).
 
 > **Próxima mudança planejada** (2026-12-16): editar caso e report e escrever anotação pelo Claude
-> (decisões #34 a #40). Ver [a especificação](#próxima-mudança-planejada-editar-caso-e-anotar-2026-12-16).
+> (decisões #34 a #41). Ver [a especificação](#próxima-mudança-planejada-editar-caso-e-anotar-2026-12-16).
 
 ## O que é
 
@@ -282,7 +282,7 @@ memória, o deploy tem uma réplica); log de cada conexão, desconexão e caso a
 ## Próxima mudança planejada: editar caso e anotar (2026-12-16)
 
 > **Estado: planejado.** Especificação do chat de planejamento de 2026-12-16, ainda não
-> implementada. Decisões #34 a #40 em [`decisoes.md`](decisoes.md). São ferramentas do MCP,
+> implementada. Decisões #34 a #41 em [`decisoes.md`](decisoes.md). São ferramentas do MCP,
 > instruções do servidor e textos de duas telas que já existem; sem protótipo.
 
 ### Problema
@@ -375,6 +375,8 @@ análise. Se a tabela e o código divergirem, vale o código.
 
 - O PATCH leva os campos de report que a tela mandaria, com `report_analise_usuario_id` = a pessoa
   conectada.
+- **A data limite não é limpa** ao ir para Requisito Incompleto (decisão #1 de
+  [`reports/`](../reports/decisoes.md)); o conector nunca manda `report_data_limite`.
 - **Análise 26 (Duplicado) é recusada**, com o link para fazer na tela.
 - Ir para Requisito Incompleto sem `anotacao` não bloqueia, mas a prévia avisa: "Sem anotação
   explicando o que falta". Ela também lembra que abrir a ocorrência para os clientes é na tela.
@@ -459,7 +461,9 @@ O PATCH parcial já é usado: o Kanban do Painel manda só `{ status }` e a aba 
 7. Sem `edit-case`: preparar e editar são recusados; anotar funciona com `list-case`.
 8. Caso bloqueado: edição recusada, anotação aceita.
 9. A mesma anotação enviada duas vezes seguidas fica uma vez no caso.
-10. Na aba Histórico, a alteração aparece no nome da pessoa conectada.
+10. Report com data limite marcado como Requisito Incompleto pela listagem, pela edição (inclusive com a
+    análise já em 21) e pelo conector: a data limite continua a mesma.
+11. Na aba Histórico, a alteração aparece no nome da pessoa conectada.
 
 ### Fora do escopo
 
@@ -469,27 +473,37 @@ O PATCH parcial já é usado: o Kanban do Painel manda só `{ status }` e a aba 
 
 ### Perguntas em aberto
 
-1. **(PO)** Quem já conectou autorizou uma tela que dizia que o Claude **não** edita casos. As conexões
-   atuais ganham a edição sem reconectar? **Recomendação:** sim, avisando a squad ao publicar: as
-   permissões já são recalculadas a cada chamada e nada é gravado sem o ok no chat. A alternativa é
-   exigir nova autorização para editar.
-2. **(dev)** `computeCasoEditSave` calcula `deveLimparDataLimite`, mas não usa: ao levar um report para
-   Requisito Incompleto, a edição normalmente não limpa a data limite, enquanto a listagem de Reports
-   limpa (`use-report-acoes.tsx`). É esquecimento? Se for, corrigir na função compartilhada (vale para a
-   tela e para o conector). Até decidir, o conector segue a tela.
+1. ~~**(PO)** As conexões atuais ganham a edição sem reconectar?~~ Respondida (2026-12-16): sim,
+   avisando a squad ao publicar (decisão #41).
+2. ~~**(PO)** Levar um report para Requisito Incompleto limpa a data limite?~~ Respondida (2026-12-16):
+   **não**, em nenhum caminho (decisão #1 de [`reports/`](../reports/decisoes.md)). Correção na Parte 1.
 3. **(dev)** O `PATCH` do legado aceita `NaoPlanejado` e `atribuido_qa: 0` sozinhos, sem os outros campos?
-   Conferir na API de dev na Parte 2.
+   Conferir na API de dev na Parte 3.
 
 ### Plano de implementação
 
-Um commit por parte, na `dev`, escopo `(conector-claude)`:
+Um commit por parte, na `dev`, escopo `(conector-claude)` (a Parte 1 usa `(reports)`):
 
-1. **Base compartilhada:** `atualizar-caso.ts`, `criar-anotacao.ts` e `lib/casos/edicao/`, sem mudar
+1. **Correção em Reports, antes do resto:** parar de limpar a data limite ao marcar Requisito Incompleto
+   (decisão #1 de [`reports/`](../reports/decisoes.md)). Pode ser publicada sozinha. Critério 10 (menos o
+   conector). Pontos no código:
+   - `components/reports/hooks/use-report-acoes.tsx`, `executarMarcarIncompleto`: tirar
+     `report_data_limite: null`. É o que a listagem usa.
+   - `components/casos/edicao/save/compute-caso-edit-save.ts`: o ramo `usuarioSelecionouCaso8` (caso vai
+     para 8 com a análise já em 21) devolve `reportFields: { dataLimite: null }`; passa a `undefined`,
+     mantendo o dev 631. Remover também `deveLimparDataLimite`, calculado e não usado.
+   - `components/caso-resumo-modal/caso-resumo-status-actions.tsx`, `buildStatusPayload`: tirar o
+     `report_data_limite: null`. Os botões que usam essa função estão comentados; é para não voltar.
+   - Não mexer em `report-edit-rodape-acoes.tsx`: "Concluir requisito pendente" calcula prazo novo.
+
+   Efeitos a conferir: o report incompleto passa a contar o prazo na listagem (pode aparecer em
+   "Vencidos" em vez de "Sem prazo"); os que já perderam a data continuam sem ela.
+2. **Base compartilhada:** `atualizar-caso.ts`, `criar-anotacao.ts` e `lib/casos/edicao/`, sem mudar
    comportamento. Conferir na tela: salvar caso, salvar report com mudança de status, anotar.
-2. **Anotação e edição de caso:** as três ferramentas para casos comuns, instruções e `softflow_eu`.
-   Critérios 1 a 5 e 7 a 10.
-3. **Reports:** `status_analise` e as regras da tabela. Critério 6.
-4. **Telas e documentação:** textos da autorização e do modal; README no formato padrão; status; avisar
+3. **Anotação e edição de caso:** as três ferramentas para casos comuns, instruções e `softflow_eu`.
+   Critérios 1 a 5, 7 a 9 e 11.
+4. **Reports no conector:** `status_analise` e as regras da tabela. Critérios 6 e 10.
+5. **Telas e documentação:** textos da autorização e do modal; README no formato padrão; status; avisar
    o usuário para atualizar a skill `xp-planejar` no Brainiac (passo 7: edição e anotação).
 
 ## Testes feitos e pendências
