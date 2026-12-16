@@ -253,3 +253,26 @@ Claude, 2026-11-19, com protótipo em [`prototipo/`](prototipo/).
     usuário (2026-12-16). As permissões são recalculadas a cada chamada e nenhuma edição é gravada sem o
     ok no chat. Como a tela que essas pessoas autorizaram dizia que o Claude não edita casos, a squad é
     avisada ao publicar.
+
+42. **O conector passa a aceitar também o ChatGPT e o Codex, uma plataforma por vez e por lista, não
+    qualquer cliente MCP.** Revoga em parte as decisões #4 e #24 (só Claude e Claude Code); continuam a
+    comparação exata do endereço e o PKCE. **Por quê:** o usuário informou que há pessoas da squad
+    usando ChatGPT e Codex (2026-12-16). A lista fechada evita que um site de terceiros peça acesso em
+    nome de alguém.
+
+43. **Cada plataforma é um tipo de conexão próprio, com o nome dela na autorização, no modal e na linha
+    de origem do caso** ("Aberto pelo ChatGPT (conector Softflow) por <nome>."). Estende as decisões #8 e
+    #25. **Por quê:** sem tipo próprio, conectar o Codex derrubaria o Claude Code, porque há uma conexão
+    ativa por pessoa e tipo, e o caso diria que veio do Claude. Decisão tomada no planejamento.
+
+44. **A conexão deixa de ser um modal e passa a ser um sheet lateral, "Assistentes de IA", que abre pela
+    direita (500 px; tela cheia no celular).** Revoga a forma em duas colunas da decisão #19 e o nome do
+    item da decisão #10 (o lugar, no menu do usuário, continua). **Por quê:** com quatro conexões o modal
+    ficou grande demais (usuário, 2026-12-16, vendo o protótipo). A coluna escura vira uma frase no topo.
+
+45. **O sheet mostra sempre a mesma lista das quatro conexões, conectadas ou não, sem abas, e os passos do
+    Brainiac ficam recolhidos em "Como conectar".** Ajusta as decisões #17, #19 e #25: a recomendação do
+    Brainiac continua sempre visível, com o motivo, e só os passos se recolhem. A decisão #26 continua (o
+    que copiar fica dentro do passo). **Por quê:** quatro abas não cabem bem e duas formas da mesma tela
+    não ajudam; com tudo recolhido, o sheet cabe sem rolagem a partir de 720 px de altura. Protótipo
+    aprovado pelo usuário em 2026-12-16.

@@ -12,6 +12,9 @@
 > **Na `dev`, ainda não publicado** (2026-12-16): editar caso e report e escrever anotação (decisões
 > #34 a #41). Sem migração e sem variável nova. Ao publicar, **avisar a squad**: quem já está conectado
 > ganha a edição sem reconectar (decisão #41). Ver "Testes feitos e pendências".
+>
+> **Próxima mudança planejada** (2026-12-16): aceitar ChatGPT e Codex e trocar o modal por um sheet lateral
+> (decisões #42 a #45). Ver [a especificação](#próxima-mudança-planejada-chatgpt-e-codex-2026-12-16).
 
 ## O que é
 
@@ -319,6 +322,84 @@ anotação.
 - **CIMD** ("Use Claude's published identity"): anunciar `client_id_metadata_document_supported` e
   aceitar `client_id` como URL; hoje é só DCR.
 - **Trocar a chave** `CLAUDE_CONECTOR_CHAVE` invalida todas as conexões.
+
+## Próxima mudança planejada: ChatGPT e Codex (2026-12-16)
+
+> **Estado: planejado.** Decisões #42 a #45 em
+> [`decisoes.md`](decisoes.md). Fontes conferidas em 2026-12-16:
+> [autenticação de MCP da OpenAI](https://developers.openai.com/plugins/build/auth),
+> [MCP no Codex](https://learn.chatgpt.com/docs/extend/mcp) e
+> [modo desenvolvedor do ChatGPT](https://developers.openai.com/api/docs/guides/developer-mode).
+
+### Situação de hoje
+
+As ferramentas do MCP servem para qualquer cliente; o que barra é o login (`isRedirectUriPermitida`).
+
+| Cliente | Endereço de retorno | Hoje |
+|---------|---------------------|------|
+| ChatGPT | `https://chatgpt.com/connector/oauth/<id>`, ou `https://chatgpt.com/connector_platform_oauth_redirect` se o servidor anuncia o emissor | recusado |
+| Codex (CLI, extensão e app de desktop do ChatGPT, que dividem a configuração) | `http://127.0.0.1:<porta>/callback/<id>`; sem o `<id>` em parte dos casos, se o servidor anuncia o emissor | com `<id>`, recusado |
+
+Já atendido: DCR, PKCE S256, cliente público (`none`), `resource` e o `iss` na resposta da autorização.
+
+### O que muda
+
+1. **Anunciar o emissor:** `authorization_response_iss_parameter_supported: true` nos metadados do servidor
+   de autorização. O `iss` já é enviado; conferir que vai também em **toda** resposta de erro. Com isso, o
+   ChatGPT usa o endereço fixo, que entra na lista por igualdade exata. O endereço com `<id>` não entra.
+2. **Codex:** aceitar `http://127.0.0.1:<porta>/callback/<id>`, com `<id>` só de letras, números, `-` e
+   `_`, sem query nem fragmento, além do `/callback` que já passa.
+3. **Tipos `chatgpt` e `codex`** em `TIPOS_CLIENTE` (coluna de texto, sem migração). ChatGPT sai do
+   endereço. Codex com `<id>` também; sem `<id>`, o endereço é igual ao do Claude Code, então o tipo sai do
+   `client_name` do registro. Esse nome é informado pelo próprio cliente: serve para rótulo e para separar
+   conexões, nunca para dar permissão.
+4. **Linha de origem** pelo tipo da conexão (`linhaOrigemClaude`, incluindo lote e a regra que preserva a
+   linha na edição).
+5. **Telas** (protótipo aprovado, decisões #44 e #45): estrutura e textos em
+   [`prototipo/assistentes-ia.html`](prototipo/assistentes-ia.html), aparência nas capturas `16` a `25` de
+   [`prototipo/capturas/`](prototipo/capturas/).
+   - **Menu do usuário:** o item "Claude" vira "Assistentes de IA", com "Claude, ChatGPT e Codex" e a
+     quantidade de conexões ("2 conectados" ou "Não conectado").
+   - **Sheet:** substitui o modal em duas colunas. Uma linha por cliente: conectado mostra "Conectado · usado
+     há 5 minutos" e o botão de desconectar; sem conexão, "Como conectar" abre os passos abaixo da linha, um
+     cliente por vez. Abaixo, o que o perfil permite (abrir, editar, anotar) e a seção do Brainiac. Fecha
+     pelo X, Esc ou clique fora. A confirmação de desconectar é uma janela própria. Carregando e erro
+     continuam como hoje, no novo formato.
+   - **Autorização:** nome, logo e textos do cliente que está conectando, inclusive em "vai poder", na nota
+     da senha e no erro ("Volte ao ChatGPT…").
+   - **Logos:** os marcadores tracejados são do ChatGPT e do Codex. Só com arquivo oficial da OpenAI (decisão
+     #20); sem ele, usar um quadro neutro com a inicial.
+
+### Critérios de aceite
+
+1. ChatGPT conecta, consulta, prepara e abre um caso, com confirmação antes de gravar.
+2. O mesmo no Codex, pela CLI e pela extensão.
+3. A mesma pessoa com Claude, Claude Code, ChatGPT e Codex: quatro conexões; desconectar uma não afeta as
+   outras.
+4. Caso aberto por cada um traz o nome certo na linha de origem.
+5. Claude e Claude Code continuam conectando e renovando o acesso depois do item 1 de "O que muda".
+6. Sheet sem nenhuma conexão, com uma e com quatro; passos abertos; tema escuro; 390 px sem rolagem lateral.
+7. Endereço parecido (`https://chatgpt.com.exemplo.com/...`, `/callback/../x`, com query) é recusado.
+
+### Perguntas em aberto
+
+1. **(PO)** Qual plano do ChatGPT a squad usa? A documentação diverge: a de desenvolvedores lista Plus, Pro,
+   Business, Enterprise e Education; a central de ajuda fala de gravação só em Business, Enterprise e Edu,
+   e no Business só administradores ligam o modo desenvolvedor.
+2. **(dev)** Qual endereço e qual `client_name` o Codex registra no DCR sem configuração prévia? A
+   documentação não diz. Capturar do registro real na Fase 0.
+3. **(PO, com a Squad IA)** O Brainiac aceita ChatGPT e Codex? O Client ID `brainiac-claude-ai` é do Claude.
+   Até confirmar, os passos do Brainiac ficam só para o Claude, com o aviso que está no protótipo.
+4. **(dev)** Conferir no ChatGPT real os nomes do menu nos passos: a documentação mudou de lugar mais de uma
+   vez.
+
+### Plano de implementação
+
+1. **Login e tipos:** itens 1 a 4.
+2. **Telas e documentação:** item 5, README e status.
+
+Publicar as duas partes juntas: sem a Parte 2, quem conectar pelo ChatGPT ou pelo Codex não vê a conexão nem
+consegue desconectar pelo Softflow.
 
 ## Testes feitos e pendências
 

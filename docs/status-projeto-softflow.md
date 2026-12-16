@@ -249,6 +249,9 @@ usuário):
 Especificação aprovada e ainda não implementada fica em `docs/<slug>/README.md` com **"Estado:
 planejado"** (ou com a seção "Próxima mudança planejada") e aparece aqui.
 
+- **Conector: aceitar ChatGPT e Codex** (planejado em 2026-12-16).
+  Especificação em [`conector-claude/`](conector-claude/README.md); decisões #42 a #45. Protótipo do
+  sheet "Assistentes de IA" aprovado em 2026-12-16.
 - **Avisos: rascunhos e avisos enviados**: o botão "Salvar rascunho" ficou fora do envio de
   avisos até existir uma tela para ver e retomar rascunhos e enviados (decisão #13 de
   [`avisos/`](avisos/decisoes.md)).

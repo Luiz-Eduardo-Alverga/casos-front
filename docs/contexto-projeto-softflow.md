@@ -132,7 +132,8 @@ Integrações laterais (não são telas, mas fazem parte da experiência):
   conexão por tipo de cliente; abrir vários casos de uma vez como partes filhas de
   um caso pai (`PARTE n/N` no título), buscar casos com os filtros da tela de Casos e ver a agenda
   do dev na sprint atual. Na `dev` (2026-12-16): editar caso e report, com prévia "de → para" e as
-  regras da tela, e escrever anotação. Ver
+  regras da tela, e escrever anotação. Planejado: aceitar
+  também ChatGPT e Codex. Ver
   [`conector-claude/`](conector-claude/README.md).
 - **Anexos** — upload no S3 da Softcom (presign/multipart pelo servidor), para casos e documentação.
 
