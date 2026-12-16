@@ -110,7 +110,7 @@ export async function withConectorPermission(
   } catch (error) {
     if (error instanceof ConexaoExpiradaError) {
       return conectorUnauthorized(
-        "A conexão com o Softflow expirou; conecte o Claude de novo",
+        "A conexão com o Softflow expirou; conecte o assistente de novo",
       );
     }
     console.error("[conector-claude] Falha ao validar a conexão:", error);

@@ -370,7 +370,7 @@ export const claudeConexoes = pgTable(
     revogadoEm: timestamp("revogado_em", { withTimezone: true }),
     /** 'usuario' | 'expirado' | 'reconectou' */
     motivoRevogacao: text("motivo_revogacao"),
-    /** 'claude' (app e web) | 'claude-code'; uma conexão ativa por pessoa e tipo (decisão #25). */
+    /** `TIPOS_CLIENTE` (lib/conector-claude/config.ts); uma conexão ativa por pessoa e tipo (decisões #25 e #43). */
     tipoCliente: text("tipo_cliente").notNull().default("claude"),
   },
   (t) => [index("claude_conexoes_app_user_id_idx").on(t.appUserId)],

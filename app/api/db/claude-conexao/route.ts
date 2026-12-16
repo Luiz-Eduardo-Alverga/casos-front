@@ -14,8 +14,8 @@ import {
 import { claudeConexaoDeleteQuerySchema } from "@/lib/validators/db/claude-conector";
 
 /**
- * Status das conexões com o Claude da pessoa logada (modal "Conexão com o Claude"): uma por tipo
- * de cliente, Claude (app e web) e Claude Code (decisão #25).
+ * Status das conexões da pessoa logada (sheet "Assistentes de IA"): uma por tipo de cliente
+ * (`TIPOS_CLIENTE`, decisões #25 e #43).
  */
 export async function GET() {
   return withSession(async (session) => {
@@ -47,7 +47,7 @@ export async function GET() {
   });
 }
 
-/** Desconectar: `?tipo=claude|claude-code` revoga só aquele tipo; sem `tipo`, todas. */
+/** Desconectar: `?tipo=` (um de `TIPOS_CLIENTE`) revoga só aquele tipo; sem `tipo`, todas. */
 export async function DELETE(request: Request) {
   return withSession(async (session) => {
     const query = claudeConexaoDeleteQuerySchema.safeParse(

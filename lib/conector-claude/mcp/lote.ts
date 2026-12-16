@@ -95,10 +95,8 @@ export function descricaoDoPai(descricao: string, titulos: string[]): string {
   return [descricao.trim(), "", "Partes deste caso (abertas como casos filhos, na ordem de execução):", ...lista].join("\n");
 }
 
-const linhaOrigemLote = (nome: string, total: number, pai: string) =>
-  `Aberto pelo Claude (conector Softflow) por ${nome} (lote de ${total} casos, pai ${pai}).`;
-const linhaOrigemPai = (nome: string, total: number) =>
-  `Aberto pelo Claude (conector Softflow) por ${nome} (caso pai de um lote de ${total} casos).`;
+const detalheOrigemLote = (total: number, pai: string) => `lote de ${total} casos, pai ${pai}`;
+const detalheOrigemPai = (total: number) => `caso pai de um lote de ${total} casos`;
 
 const valorCampo = (r: ResumoPrevia, campo: string) => r.campos.find((c) => c.campo === campo)?.valor ?? "-";
 
@@ -170,7 +168,7 @@ export async function prepararCasos(session: ConectorSession, input: PrepararCas
           descricao: descricaoDoPai(String(paiNovo.descricao ?? ""), titulos),
           informacoes_adicionais: paiNovo.informacoes_adicionais,
         },
-        { linhaOrigem: linhaOrigemPai(appUser.nome, total) },
+        { detalheOrigem: detalheOrigemPai(total) },
       );
       paiResumo = r.resumo;
       pai = { novo: r.payload, resumo: r.resumo.resumo };
@@ -199,7 +197,7 @@ export async function prepararCasos(session: ConectorSession, input: PrepararCas
           ...(s(c.importancia) ? { importancia: s(c.importancia) } : {}),
           ...(c.nao_planejado !== undefined ? { nao_planejado: c.nao_planejado } : {}),
         },
-        { linhaOrigem: linhaOrigemLote(appUser.nome, total, marcaPai) },
+        { detalheOrigem: detalheOrigemLote(total, marcaPai) },
       );
       partes.push({ titulo, payload: r.payload, naoPlanejado: r.resumo.naoPlanejado });
       const proprias = r.resumo.pendencias.filter((p) => !pendenciasComuns.has(p));

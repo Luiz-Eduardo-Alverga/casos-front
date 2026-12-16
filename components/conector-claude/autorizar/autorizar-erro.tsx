@@ -1,7 +1,14 @@
 import { AlertCircle } from "lucide-react";
+import { NOME_TIPO_CLIENTE, type TipoCliente } from "@/lib/conector-claude/config";
 
-/** Pedido inválido: nunca redireciona (decisão #4), só explica e manda voltar ao Claude. */
-export function AutorizarErro({ motivo }: { motivo: string }) {
+/** Pedido inválido: nunca redireciona (decisão #4), só explica e manda voltar ao cliente. */
+export function AutorizarErro({
+  motivo,
+  tipoCliente,
+}: {
+  motivo: string;
+  tipoCliente?: TipoCliente;
+}) {
   return (
     <div
       role="alert"
@@ -14,7 +21,8 @@ export function AutorizarErro({ motivo }: { motivo: string }) {
         </h1>
         <p className="text-sm text-primary-foreground/80">{motivo}</p>
         <p className="text-sm text-primary-foreground/60">
-          Volte ao Claude e tente conectar de novo.
+          Volte ao {tipoCliente ? NOME_TIPO_CLIENTE[tipoCliente] : "aplicativo"} e tente conectar
+          de novo.
         </p>
       </div>
     </div>

@@ -10,7 +10,7 @@ import {
 
 export const claudeConexaoQueryKey = ["claude-conexao"] as const;
 
-/** Status da conexão com o Claude (pílula do menu e modal). */
+/** Status das conexões com os assistentes de IA (pílula do menu e sheet). */
 export function useClaudeConexao(enabled = true) {
   return useQuery<ClaudeConexaoStatus>({
     queryKey: claudeConexaoQueryKey,

@@ -17,6 +17,7 @@ import { buildReportUpdateFields } from "@/lib/casos/payload";
 import { PREVIA_TTL_MS } from "@/lib/conector-claude/config";
 import { gerarTokenAleatorio } from "@/lib/conector-claude/crypto";
 import { comTokenDaConexao } from "@/lib/conector-claude/legacy-token";
+import { ehLinhaOrigem } from "@/lib/conector-claude/linha-origem";
 import {
   getPreviaDaConexao,
   insertPrevia,
@@ -143,15 +144,13 @@ export function linhasQueSaem(atual: string, novo: string): string[] {
   return atual.split("\n").filter((l) => l.trim() && !ficam.has(l.trim()));
 }
 
-const LINHA_ORIGEM = /^\s*Aberto pelo Claude \(conector Softflow\) por .+$/;
-
 /** Recoloca no fim a linha de origem da decisão #8 quando o texto novo não a tem. */
 export function manterLinhaOrigem(atual: string, novo: string): string {
-  const linha = atual.split("\n").find((l) => LINHA_ORIGEM.test(l))?.trim();
+  const linha = atual.split("\n").find(ehLinhaOrigem)?.trim();
   if (!linha || novo.split("\n").some((l) => l.trim() === linha)) return novo;
   const resto = novo
     .split("\n")
-    .filter((l) => !LINHA_ORIGEM.test(l))
+    .filter((l) => !ehLinhaOrigem(l))
     .join("\n")
     .trim();
   return [resto, linha].filter(Boolean).join("\n\n");

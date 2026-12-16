@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { clearAuthData } from "@/lib/auth";
+import { NOME_TIPO_CLIENTE, type TipoCliente } from "@/lib/conector-claude/config";
 import { useAutorizarConector } from "@/hooks/conector-claude/use-autorizar-conector";
 import { AutorizarConectorError } from "@/services/conector-claude/autorizar";
 import { AutorizarCabecalho } from "./autorizar-cabecalho";
@@ -20,7 +21,7 @@ import { autorizarFormSchema, type AutorizarFormData } from "./schema";
 import type { EstadoAutorizacao, PessoaAutorizacao } from "./autorizar.types";
 import { iniciaisDoNome } from "./utils";
 
-/** Tela "Conectar o Claude ao Softflow" (`/oauth/autorizar`). */
+/** Tela "Conectar o <cliente> ao Softflow" (`/oauth/autorizar`). */
 export function AutorizarConector({ estado }: { estado: EstadoAutorizacao }) {
   if (estado.tipo === "sem-sessao") {
     return <AutorizarSemSessao loginHref={estado.loginHref} />;
@@ -28,11 +29,11 @@ export function AutorizarConector({ estado }: { estado: EstadoAutorizacao }) {
   return (
     <AutorizarLayout>
       {estado.tipo === "erro" ? (
-        <AutorizarErro motivo={estado.motivo} />
+        <AutorizarErro motivo={estado.motivo} tipoCliente={estado.tipoCliente} />
       ) : (
         <AutorizarPedido
           pessoa={estado.pessoa}
-          nomeCliente={estado.nomeCliente}
+          tipoCliente={estado.tipoCliente}
           params={estado.params}
           loginHref={estado.loginHref}
         />
@@ -43,15 +44,16 @@ export function AutorizarConector({ estado }: { estado: EstadoAutorizacao }) {
 
 function AutorizarPedido({
   pessoa,
-  nomeCliente,
+  tipoCliente,
   params,
   loginHref,
 }: {
   pessoa: PessoaAutorizacao;
-  nomeCliente: string;
+  tipoCliente: TipoCliente;
   params: Record<string, string>;
   loginHref: string;
 }) {
+  const nomeCliente = NOME_TIPO_CLIENTE[tipoCliente];
   const router = useRouter();
   const mutation = useAutorizarConector();
   const [mostrarSenha, setMostrarSenha] = useState(false);
@@ -78,7 +80,7 @@ function AutorizarPedido({
     setAcaoEmAndamento(acao);
     try {
       const { redirectTo } = await mutation.mutateAsync({ params, acao, senha });
-      // Volta ao Claude (endereço já validado no servidor contra a lista permitida).
+      // Volta ao cliente (endereço já validado no servidor contra a lista permitida).
       window.location.assign(redirectTo);
     } catch (error) {
       setAcaoEmAndamento(null);
@@ -104,14 +106,16 @@ function AutorizarPedido({
     router.replace(loginHref);
   }
 
-  if (erroPedido) return <AutorizarErro motivo={erroPedido} />;
+  if (erroPedido) {
+    return <AutorizarErro motivo={erroPedido} tipoCliente={tipoCliente} />;
+  }
 
   return (
     <form
       onSubmit={handleSubmit((data) => enviar("permitir", data.senha))}
       className="flex flex-col gap-6"
     >
-      <AutorizarCabecalho nomeCliente={nomeCliente} />
+      <AutorizarCabecalho tipo={tipoCliente} />
 
       <div className="flex items-center gap-3 rounded-lg border border-primary-foreground/15 bg-primary-foreground/5 p-4">
         <span
@@ -141,6 +145,7 @@ function AutorizarPedido({
       </div>
 
       <PermissoesLista
+        nomeCliente={nomeCliente}
         podeAbrirCaso={pessoa.podeAbrirCaso}
         podeEditarCaso={pessoa.podeEditarCaso}
         podeAnotar={pessoa.podeAnotar}
@@ -184,8 +189,8 @@ function AutorizarPedido({
           </p>
         ) : (
           <p className="text-xs text-primary-foreground/60">
-            Usada só para criar o acesso do Claude. O Softflow não guarda sua
-            senha.
+            Usada só para criar o acesso do {nomeCliente}. O Softflow não guarda
+            sua senha.
           </p>
         )}
       </div>
@@ -230,7 +235,8 @@ function AutorizarPedido({
       </div>
 
       <p className="text-center text-xs text-primary-foreground/60">
-        Você pode desconectar quando quiser pelo menu do seu usuário no Softflow.
+        Você pode desconectar quando quiser em Assistentes de IA, no menu do seu
+        usuário.
       </p>
     </form>
   );

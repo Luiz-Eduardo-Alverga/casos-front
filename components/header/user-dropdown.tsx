@@ -21,13 +21,13 @@ import {
 } from "@/hooks/use-notificacao-discord";
 import { AlterarFotoPerfilModal } from "@/components/header/alterar-foto-perfil-modal";
 import { useClaudeConexao } from "@/hooks/claude-conexao/use-claude-conexao";
-import { ConexaoClaudeModal } from "@/components/conector-claude/conexao-modal";
-import { ConexaoPill } from "@/components/conector-claude/conexao-modal/conexao-pill";
+import { AssistentesIaSheet } from "@/components/conector-claude/assistentes-ia";
+import { ConexaoPill } from "@/components/conector-claude/assistentes-ia/conexao-pill";
 
 export function UserDropDown() {
   const [isOpen, setIsOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
-  const [claudeModalOpen, setClaudeModalOpen] = useState(false);
+  const [assistentesOpen, setAssistentesOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const user = getUser();
@@ -213,7 +213,7 @@ export function UserDropDown() {
                     type="button"
                     onClick={() => {
                       setIsOpen(false);
-                      setClaudeModalOpen(true);
+                      setAssistentesOpen(true);
                     }}
                     className="cursor-pointer w-full flex items-center gap-4 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
                   >
@@ -221,13 +221,13 @@ export function UserDropDown() {
                       <Plug className="w-5 h-5 text-text-primary" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="font-medium text-sm">Claude</div>
+                      <div className="font-medium text-sm">Assistentes de IA</div>
                       <div className="text-xs text-muted-foreground">
-                        Abrir casos pelo chat do Claude
+                        Claude, ChatGPT e Codex
                       </div>
                     </div>
                     {claudeConexao && (
-                      <ConexaoPill conectado={claudeConexao.conectado} />
+                      <ConexaoPill quantidade={claudeConexao.conexoes.length} />
                     )}
                   </button>
                 </div>
@@ -260,9 +260,9 @@ export function UserDropDown() {
         userName={user.nome}
       />
 
-      <ConexaoClaudeModal
-        open={claudeModalOpen}
-        onOpenChange={setClaudeModalOpen}
+      <AssistentesIaSheet
+        open={assistentesOpen}
+        onOpenChange={setAssistentesOpen}
       />
     </>
   );

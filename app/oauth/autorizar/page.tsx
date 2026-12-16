@@ -3,16 +3,18 @@ import { AutorizarConector } from "@/components/conector-claude/autorizar";
 import type { EstadoAutorizacao } from "@/components/conector-claude/autorizar/autorizar.types";
 import { getTokenFromCookie } from "@/lib/auth-server";
 import { syncAppUserAndPermissions } from "@/lib/auth/sync-app-user";
-import { NOME_TIPO_CLIENTE, tipoClienteDoRedirect } from "@/lib/conector-claude/config";
-import { validarPedidoAutorizacao } from "@/lib/conector-claude/pedido-autorizacao";
+import {
+  tipoClienteDoPedidoInvalido,
+  validarPedidoAutorizacao,
+} from "@/lib/conector-claude/pedido-autorizacao";
 import { LegacyAuthMeError } from "@/lib/legacy-auth/me";
 import { OAUTH_AUTORIZAR_PATH } from "@/lib/safe-callback-url";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Conectar o Claude",
-  description: "Conectar o Claude ao Softflow",
+  title: "Conectar ao Softflow",
+  description: "Conectar um assistente de IA ao Softflow",
   robots: { index: false, follow: false },
 };
 
@@ -45,7 +47,13 @@ async function resolverEstado(
 ): Promise<EstadoAutorizacao> {
   // Pedido inválido não depende de login: mostra o erro direto, sem redirecionar (decisão #4).
   const validado = await validarPedidoAutorizacao(params);
-  if (!validado.ok) return { tipo: "erro", motivo: validado.motivo };
+  if (!validado.ok) {
+    return {
+      tipo: "erro",
+      motivo: validado.motivo,
+      tipoCliente: await tipoClienteDoPedidoInvalido(params),
+    };
+  }
 
   const token = await getTokenFromCookie();
   if (!token) return { tipo: "sem-sessao", loginHref };
@@ -57,7 +65,7 @@ async function resolverEstado(
     return {
       tipo: "pedido",
       params,
-      nomeCliente: NOME_TIPO_CLIENTE[tipoClienteDoRedirect(validado.pedido.redirect_uri)],
+      tipoCliente: validado.tipoCliente,
       loginHref,
       pessoa: {
         nome: appUser.nome,
@@ -76,6 +84,7 @@ async function resolverEstado(
     return {
       tipo: "erro",
       motivo: "Não foi possível carregar seus dados no Softflow.",
+      tipoCliente: validado.tipoCliente,
     };
   }
 }

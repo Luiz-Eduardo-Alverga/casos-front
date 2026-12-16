@@ -1,4 +1,4 @@
-# Conector do Claude (abrir, editar e consultar casos pelo chat)
+# Conector de assistentes de IA: Claude, ChatGPT e Codex (abrir, editar e consultar casos pelo chat)
 
 > **Estado: em produção desde 2026-11-19** (`https://softflow.hostsoftcom.cloud/api/mcp`).
 > Conferido no domínio público: metadados, `401` com `WWW-Authenticate`, registro do cliente,
@@ -12,10 +12,16 @@
 > **Na `dev`, ainda não publicado** (2026-12-16): editar caso e report e escrever anotação (decisões
 > #34 a #41). Sem migração e sem variável nova. Ao publicar, **avisar a squad**: quem já está conectado
 > ganha a edição sem reconectar (decisão #41). Ver "Testes feitos e pendências".
+>
+> **Também na `dev`, ainda não publicado** (2026-12-16): ChatGPT e Codex e o sheet "Assistentes de IA"
+> (decisões #42 a #48). Sem migração e sem variável nova. Publicar as duas partes juntas. O login de ponta
+> a ponta no ChatGPT e no Codex **ainda não foi testado**: ver "Testes feitos e pendências".
+>
+> Onde este documento diz "o Claude", vale para os quatro clientes, salvo quando o texto cita um deles.
 
 ## O que é
 
-O Softflow expõe um **servidor MCP** (`/api/mcp`) que cada pessoa da squad adiciona ao Claude como
+O Softflow expõe um **servidor MCP** (`/api/mcp`) que cada pessoa da squad adiciona ao assistente como
 **conector personalizado** na própria conta (decisão #12). Depois de conectar a conta do Softflow
 uma vez, o Claude consegue, em nome dela e com as permissões dela:
 
@@ -36,8 +42,8 @@ uma vez, o Claude consegue, em nome dela e com as permissões dela:
   Claude combina o Brainiac, a busca pelo resumo e a consulta dos candidatos (decisões #30 e #31);
 - mostrar a **agenda do dev**: o que fazer agora na sprint atual, como no Painel (decisões #32 e #33).
 
-Funciona no **Claude (app e web)** e no **Claude Code**, com uma conexão ativa por tipo de cliente
-(decisões #24 e #25): conectar um não derruba o outro.
+Funciona no **Claude (app e web)**, no **Claude Code**, no **ChatGPT** e no **Codex**, com uma conexão ativa
+por tipo de cliente (decisões #24, #25, #42 e #43): conectar um não derruba o outro.
 
 Fora do escopo (decisões #2, #34 e #35): abrir report, marcar report como Duplicado, abrir ocorrência,
 trocar o produto, flags Liberação/Entregue/Atualização Automática, data limite, iniciar ou finalizar
@@ -47,12 +53,13 @@ próprio Softflow (decisão #31).
 
 ### Como fica para quem usa
 
-Uma vez, por pessoa e por cliente. **Claude (app e web)** (contas Pro ou Max; no Free cabe um só
+Uma vez, por pessoa e por cliente. O passo a passo, com o que copiar, está no menu do usuário →
+**Assistentes de IA**. **Claude (app e web)** (contas Pro ou Max; no Free cabe um só
 conector personalizado):
 
 1. No Claude, **Customize → Connectors → Add custom connector**, endereço
    `https://softflow.hostsoftcom.cloud/api/mcp` (decisão #13). O endereço também aparece, com botão
-   de copiar, no menu do usuário do Softflow → **Claude**.
+   de copiar, no menu do usuário do Softflow → **Assistentes de IA**.
 2. O Claude abre **Conectar o Claude ao Softflow** (`/oauth/autorizar`). Sem sessão, a pessoa passa
    pelo login e volta para a mesma tela.
 3. Confere os dados, **digita a senha do Softflow** (decisão #14) e clica em **Permitir acesso**.
@@ -60,11 +67,23 @@ conector personalizado):
 **Claude Code**:
 
 1. No terminal: `claude mcp add --transport http softflow https://softflow.hostsoftcom.cloud/api/mcp`
-   (com `--scope user` vale em todos os projetos). O comando também aparece no modal, aba **Claude
+   (com `--scope user` vale em todos os projetos). O comando também aparece no sheet, linha **Claude
    Code**.
 2. No Claude Code, `/mcp` → **softflow** → **Authenticate**. O navegador abre **Conectar o Claude
    Code ao Softflow**; o retorno é `http://localhost:<porta>/callback` (decisão #24).
 3. Digita a senha do Softflow e clica em **Permitir acesso**.
+
+**ChatGPT** (web; depende do plano, decisão #46):
+
+1. **Plugins → + → Add custom MCP server**, nome Softflow, o mesmo endereço e **OAuth** (decisão #48; nomes
+   do menu ainda não conferidos no ChatGPT real).
+2. Marca **I understand and want to continue**, **Create as a plugin** e instala o plugin.
+3. Digita a senha do Softflow e clica em **Permitir acesso**.
+
+**Codex** (CLI, extensão do editor e app de desktop do ChatGPT, que dividem a configuração):
+
+1. `codex mcp add softflow --url https://softflow.hostsoftcom.cloud/api/mcp`
+2. `codex mcp login softflow`, senha do Softflow e **Permitir acesso**.
 
 Para implementar um caso, o dev pede "implementa o caso 104203": as instruções do servidor mandam o
 Claude chamar `softflow_consultar_caso` antes de começar.
@@ -88,19 +107,16 @@ Corrigir um caso: "passa o 104203 para a sprint 12.02 e suspende, porque falta o
 o caso, chama `softflow_preparar_edicao` só com o que muda, mostra a prévia e, com o ok, chama
 `softflow_editar_caso`. "Anota no 104203 que o cliente confirmou" → `softflow_anotar_caso`, sem prévia.
 
-No Softflow, a conexão aparece e é desfeita pelo menu do usuário → **Claude** → modal
-**Conexão com o Claude** (decisão #10). O modal tem duas colunas (decisão #19): à esquerda, em
-fundo escuro, os logos Claude ↔ Softflow, o que a conexão faz e o quadro "Com o Brainiac também";
-à direita, as seções **Softflow** e **Brainiac**. No mobile vira tela cheia com as colunas
-empilhadas (a lista do que a conexão faz some).
+No Softflow, as conexões aparecem e são desfeitas pelo menu do usuário → **Assistentes de IA** (com a
+quantidade: "2 conectados" ou "Não conectado"), que abre um **sheet lateral** pela direita (500 px; tela
+cheia no celular; decisões #10, #44 e #45):
 
-- **Softflow sem conexão:** seletor **Claude (app e web)** | **Claude Code** (lembra a última
-  escolha em `localStorage`) e os passos do tipo escolhido, com o endereço ou o comando para copiar
-  dentro do passo que o usa (decisão #26).
-- **Softflow com conexão:** uma linha por tipo, com "Desde … · usado …", a pílula e o botão
-  **Desconectar** só com ícone (confirmação "Desconectar o Claude Code?", só aquele tipo) ou o link
-  **Como conectar**, que abre os passos daquele tipo abaixo da linha. Abaixo, a nota "Pode abrir
-  casos: Sim · Editar: Sim", conforme o perfil.
+- **Softflow:** sempre as quatro linhas (Claude, Claude Code, ChatGPT, Codex). Conectada, a linha mostra
+  "Conectado · usado há 5 minutos" (a data da conexão no `title`) e o botão de desconectar, que pede
+  confirmação numa janela própria e só afeta aquele cliente. Sem conexão, **Como conectar** abre os passos
+  abaixo da linha, um cliente por vez, com o endereço ou o comando dentro do passo que o usa (decisão #26).
+- Abaixo, "Seu perfil permite: abrir, editar e anotar", conforme as permissões da pessoa.
+- **Brainiac:** ver a seguir.
 
 ### Brainiac
 
@@ -113,10 +129,10 @@ caminho (decisão #16):
   Brainiac na conversa, avisar uma vez que dá para conectá-lo; abrir um caso já planejado não
   depende dele;
 - o `softflow_eu` repete o lembrete numa linha fixa, para o cliente que não repassa as instruções;
-- o modal **recomenda** o Brainiac nos dois estados, sempre com a pílula "Recomendado" e sem status
-  (o Softflow não sabe se a pessoa conectou; decisão #17). Conectado o Softflow, mostra os passos
-  próprios do Brainiac (login de colaborador Softcom → **Entrar no Brainiac** → **Autorizar
-  acesso**); sem conexão, só "Adicione do mesmo jeito". Endereço e **OAuth Client ID** (o Brainiac
+- o sheet **recomenda** o Brainiac sempre, com a pílula "Recomendado", o motivo e sem status (o Softflow
+  não sabe se a pessoa conectou; decisão #17). **Como conectar** abre os passos (login de colaborador
+  Softcom → **Entrar no Brainiac** → **Autorizar acesso**), só para o Claude, com o aviso de que ChatGPT
+  e Codex ainda serão confirmados (decisão #47). Endereço e **OAuth Client ID** (o Brainiac
   não usa DCR; vai em **Advanced settings**) vêm de `BRAINIAC_MCP_URL` e
   `BRAINIAC_OAUTH_CLIENT_ID` (decisões #18 e #21); sem uma delas, o campo some e o texto fica.
 
@@ -138,30 +154,31 @@ ferramentas (Bearer) ───────────────────�
                                                               (renova com POST /auth/refresh)  /projeto-memoria/{id}
 ```
 
-O Softflow é servidor de autorização OAuth 2.1 (só para o Claude) e servidor MCP (decisão #3). A
-API Soft Flow não mudou.
+O Softflow é servidor de autorização OAuth 2.1 (só para os clientes da lista) e servidor MCP (decisão #3).
+A API Soft Flow não mudou.
 
 ### Rotas
 
 | Rota | Papel |
 |------|-------|
 | `app/.well-known/oauth-protected-resource/[[...path]]/route.ts` | RFC 9728: `resource` = `<SOFTFLOW_PUBLIC_URL>/api/mcp` |
-| `app/.well-known/oauth-authorization-server/route.ts` | RFC 8414: endpoints, só `S256`, `token_endpoint_auth_methods_supported: ["none"]`; não anuncia CIMD |
-| `app/api/oauth/register/route.ts` | DCR; só aceita os callbacks do Claude e o loopback do Claude Code (decisões #4 e #24); rate limit por IP |
-| `app/oauth/autorizar/page.tsx` | Tela de consentimento (fora do shell, layout do login); o servidor valida o pedido e a sessão e passa o nome do cliente ("Claude" ou "Claude Code", pelo `redirect_uri`) |
+| `app/.well-known/oauth-authorization-server/route.ts` | RFC 8414: endpoints, só `S256`, `token_endpoint_auth_methods_supported: ["none"]`, `authorization_response_iss_parameter_supported: true` (RFC 9207; faz o ChatGPT e o Codex usarem o endereço de retorno fixo); não anuncia CIMD |
+| `app/api/oauth/register/route.ts` | DCR; só aceita os endereços de retorno da lista (decisões #4, #24 e #42); rate limit por IP; registro recusado vai para o log com `client_name`, endereços e método de autenticação |
+| `app/oauth/autorizar/page.tsx` | Tela de consentimento (fora do shell, layout do login); o servidor valida o pedido e a sessão e passa o tipo do cliente, que define nome, logo e textos. No erro, usa o nome quando dá para saber qual é; senão, "Volte ao aplicativo" |
 | `app/api/oauth/autorizar/route.ts` | "Permitir acesso"/"Cancelar": login com a senha, cria a conexão com o `tipo_cliente` (revoga a anterior do mesmo tipo), gera o código; senha errada = 422 |
 | `app/api/oauth/token/route.ts` | `authorization_code` (PKCE S256) e `refresh_token` com rotação; form ou JSON; erros OAuth (`invalid_grant`...) |
 | `app/api/mcp/route.ts` | MCP Streamable HTTP sem estado, resposta JSON (sem SSE); GET/DELETE = 405 |
-| `app/api/db/claude-conexao/route.ts` | `GET`: `conectado` (alguma ativa), `conexoes: [{ tipo, conectadoEm, ultimoUsoEm }]`, `podeAbrirCaso`, `podeEditarCaso`, `podeAnotar`, `enderecoConector`, `brainiac: { endereco, clientId }`. `DELETE ?tipo=claude\|claude-code` desconecta um tipo; sem `tipo`, todas |
+| `app/api/db/claude-conexao/route.ts` | `GET`: `conectado` (alguma ativa), `conexoes: [{ tipo, conectadoEm, ultimoUsoEm }]`, `podeAbrirCaso`, `podeEditarCaso`, `podeAnotar`, `enderecoConector`, `brainiac: { endereco, clientId }`. `DELETE ?tipo=` (um de `TIPOS_CLIENTE`) desconecta um tipo; sem `tipo`, todas |
 
 ### Código
 
 | Onde | O que faz |
 |------|-----------|
-| `lib/conector-claude/config.ts` | `SOFTFLOW_PUBLIC_URL`, endereço do MCP, callbacks permitidos (`isRedirectUriPermitida`, `isRedirectUriLoopback`), tipo de cliente (`tipoClienteDoRedirect`, `NOME_TIPO_CLIENTE`), TTLs (código 5 min, access 1 h, refresh 30 dias, prévia 15 min); `getBrainiacConector()` (`BRAINIAC_MCP_URL`, `BRAINIAC_OAUTH_CLIENT_ID`) |
+| `lib/conector-claude/config.ts` | `SOFTFLOW_PUBLIC_URL`, endereço do MCP, callbacks permitidos (`isRedirectUriPermitida`, `isRedirectUriLoopback`), tipos de cliente (`TIPOS_CLIENTE`, `NOME_TIPO_CLIENTE`, `resolverTipoCliente`), TTLs (código 5 min, access 1 h, refresh 30 dias, prévia 15 min); `getBrainiacConector()` (`BRAINIAC_MCP_URL`, `BRAINIAC_OAUTH_CLIENT_ID`) |
 | `lib/conector-claude/crypto.ts` | Tokens aleatórios, hash SHA-256, PKCE S256, AES-256-GCM com `CLAUDE_CONECTOR_CHAVE` |
 | `lib/conector-claude/legacy-token.ts` | Login do token da conexão, `comTokenDaConexao` (em 401 renova uma vez; falhou = conexão expirada) |
-| `lib/conector-claude/pedido-autorizacao.ts` | Valida o pedido OAuth (cliente, `redirect_uri`, PKCE, `resource`); usado pela tela e pela rota |
+| `lib/conector-claude/pedido-autorizacao.ts` | Valida o pedido OAuth (cliente, `redirect_uri`, PKCE, `resource`) e devolve o `tipoCliente`; usado pela tela e pela rota. `tipoClienteDoPedidoInvalido` só para o texto do erro |
+| `lib/conector-claude/linha-origem.ts` | "Aberto pelo <cliente> (conector Softflow) por <nome>." (decisões #8 e #43): monta (abertura e lote) e reconhece a dos quatro clientes (edição) |
 | `lib/api-db/with-conector-permission.ts` | Espelho do `withPermission` a partir do Bearer do Claude: valida o access token, recalcula as permissões (`syncAppUserAndPermissions`), rate limit 60/min por conexão, `401` com `WWW-Authenticate` |
 | `lib/conector-claude/mcp/servidor.ts` | `McpServer` por requisição com as 12 ferramentas e as instruções de uso |
 | `lib/conector-claude/mcp/catalogos.ts` | Catálogos normalizados (id/nome), busca sem acento; inclui status de caso e de report (`listarStatus`) e o período dos projetos |
@@ -177,14 +194,14 @@ API Soft Flow não mudou.
 | `lib/db/claude-conector.ts` | Drizzle das tabelas novas |
 | `lib/validators/db/claude-conector.ts` | Zod do DCR, do pedido/autorização e do token endpoint |
 | `components/conector-claude/autorizar/` | Tela de autorização (layout, permissões, senha, erro, sem sessão) |
-| `components/conector-claude/conexao-modal/` | Modal "Conexão com o Claude" em duas colunas (`index.tsx`, coluna escura e seção Brainiac), `secao-softflow.tsx` (seletor e lista por tipo), `instrucoes-softflow.tsx` (passos de cada tipo), `confirmar-desconexao.tsx`, `EnderecoCopiavel` (campo + copiar só com ícone), `PassosNumerados` (passo com bloco abaixo), `cabecalho-secao.tsx`, `utils.ts` e a pílula do menu |
-| `components/conector-claude/logos-conector.tsx` | Logos Claude ↔ Softflow (decisão #20), usados na autorização e no modal. `public/images/claude.svg` é o `ClaudeIcon-Rounded.svg` do press kit oficial da Anthropic (anthropic.com/news → "Download press kit"), sem alteração |
+| `components/conector-claude/assistentes-ia/` | Sheet "Assistentes de IA": `index.tsx` (cabeçalho, carregando, erro), `secao-softflow.tsx` (uma linha por cliente), `instrucoes-softflow.tsx` (passos de cada cliente), `secao-brainiac.tsx`, `confirmar-desconexao.tsx` (janela própria), `botao-como-conectar.tsx`, `endereco-copiavel.tsx`, `passos-numerados.tsx`, `cabecalho-secao.tsx`, `utils.ts` (`CLIENTES`) e `conexao-pill.tsx` (também no menu) |
+| `components/conector-claude/logo-cliente.tsx` | Logo por tipo (decisão #20), no sheet e na autorização. `public/images/claude.svg` é o `ClaudeIcon-Rounded.svg` do press kit oficial da Anthropic (anthropic.com/news → "Download press kit"), sem alteração. ChatGPT e Codex mostram a inicial num quadro neutro até haver arquivo oficial da OpenAI |
 | `services/conector-claude/`, `hooks/conector-claude/`, `hooks/claude-conexao/` | Front da autorização e da conexão |
 
 ### Tabelas (migrações `0011_conector_claude`, `0012_conector_claude_tipo_cliente` e `0013_conector_claude_previa_tipo`)
 
 `oauth_clientes` (DCR), `oauth_codigos` (hash, uso único, 5 min), `claude_conexoes` (uma ativa por
-pessoa **e por `tipo_cliente`** `claude` | `claude-code`, decisão #25, que revogou a #11; token
+pessoa **e por `tipo_cliente`** `claude` | `claude-code` | `chatgpt` | `codex`, decisões #25 e #43; token
 Soft Flow cifrado; hashes dos tokens do Claude; `ultimo_uso_em`; `motivo_revogacao` `usuario` |
 `expirado` | `reconectou`) e `claude_previas_caso` (`tipo` `caso` | `lote` | `edicao`; payload pronto, resumo,
 15 min, `caso_registro`; `-1` enquanto a abertura está reservada; no lote, o `payload` guarda também
@@ -227,7 +244,7 @@ das partes é "(lote de N casos, pai X)" e a do pai novo "(caso pai de um lote d
 
 **Edição:** campo ausente não muda; `descricao` e `informacoes_adicionais` substituem o texto inteiro, e
 a prévia lista as linhas que saem. Só o que muda de fato entra na prévia e no PATCH. A linha "Aberto
-pelo Claude…" é recolocada se sumir. Caso bloqueado é recusado. A gravação relê o caso: se um campo da
+pelo …" é recolocada se sumir, com o cliente que abriu, seja qual for o que edita. Caso bloqueado é recusado. A gravação relê o caso: se um campo da
 prévia mudou no Softflow, recusa e mostra o valor atual; se todos já têm o valor novo, trata como
 gravado. Se a edição passou e a anotação falhou, repetir o código só tenta a anotação, mesmo com a
 prévia vencida. Os nomes dos campos vão para o log; os textos, nunca.
@@ -267,13 +284,15 @@ Padrões da prévia iguais aos da tela: importância `3`, categoria `4`, origem 
 pessoa conectada. Versão aceita a sequência do catálogo ou o texto exato. Campo inválido vira
 "Falta resolver" e a abertura recusa a prévia. O tamanho dos textos não é validado (decisão #15):
 se o legado recusar, a mensagem volta e o Claude gera outra prévia. Informações adicionais
-terminam com `Aberto pelo Claude (conector Softflow) por <nome>.` (decisão #8).
+terminam com `Aberto pelo <cliente> (conector Softflow) por <nome>.` (decisões #8 e #43).
 
 ### Segurança
 
-`redirect_uri` só da lista do Claude, por igualdade exata, ou loopback do Claude Code
-(`http://localhost|127.0.0.1:<porta>/callback`, regex no texto cru, sem query nem fragmento; RFC
-8252, decisão #24); PKCE S256 obrigatório (é o que protege o loopback); tokens do Claude
+`redirect_uri` só da lista (Claude e `https://chatgpt.com/connector_platform_oauth_redirect`), por
+igualdade exata, ou loopback: `http://localhost|127.0.0.1:<porta>/callback` (Claude Code e Codex) e
+`http://127.0.0.1:<porta>/callback/<id>` (Codex), regex no texto cru, sem query nem fragmento (RFC 8252,
+decisões #24 e #42). No loopback sem `<id>`, o tipo sai do `client_name` do registro, que o próprio cliente
+informa: serve para rótulo e para separar conexões, nunca para dar permissão. PKCE S256 obrigatório (é o que protege o loopback); tokens do Claude
 e códigos só como hash; token Soft Flow cifrado e nunca devolvido; reuso de código revoga a
 conexão; `/oauth/autorizar` com `X-Frame-Options: DENY` e `frame-ancestors 'none'`
 (`next.config.js`); POST da autorização com checagem de `Origin` e cookie `SameSite=Lax`; rate limit
@@ -306,9 +325,12 @@ anotação.
   `lib/conector-claude/mcp/servidor.ts` com `title`, `description` em pt-BR, anotações corretas e
   checagem de permissão com `temPermissao`; chamar a API dentro de `comTokenDaConexao`. Se escrever
   algo, seguir o padrão prévia → confirmação → abertura idempotente.
-- **Outro cliente além do Claude e do Claude Code**: exige revisar as decisões #4 e #24 (callbacks)
-  com o usuário e, se ele tiver conexão própria, um valor novo em `TIPOS_CLIENTE` (`config.ts`),
-  em `NOME_CONEXAO`/`TIPOS_CONEXAO` (`conexao-modal/utils.ts`) e no `tipoClienteDoRedirect`.
+- **Outro cliente** (ex.: Gemini): a lista é fechada (decisão #42), então exige decisão do usuário. Depois:
+  o endereço em `REDIRECT_URIS_PERMITIDAS`, o tipo em `TIPOS_CLIENTE`, `NOME_TIPO_CLIENTE` e
+  `resolverTipoCliente` (`config.ts`), a linha em `CLIENTES` (`assistentes-ia/utils.ts`), os passos em
+  `INSTRUCOES` (`instrucoes-softflow.tsx`) e o logo em `logo-cliente.tsx`. Sem migração. Se o registro for
+  recusado, o log diz o que o cliente pediu.
+- **Logo oficial da OpenAI:** arquivo em `public/images/` e duas linhas em `LOGO` (`logo-cliente.tsx`).
 - **Campo novo na edição**: `ROTULO`, `valoresAtuais`, `PrepararEdicaoInput` e `resolverEdicao` em
   `edicao.ts`, e o `inputSchema` em `servidor.ts`. Se for de report e depender de outro campo, a regra
   entra em `lib/casos/edicao/`, usada também pela tela, nunca no conector.
@@ -371,6 +393,18 @@ Pendente:
   produção) e o nome da pessoa na aba Histórico (critério 11); (c) concluir um report pelo conector, com
   a DM; (d) atualizar o passo 7 da skill `xp-planejar` no Brainiac com a edição e a anotação (a skill
   mora no Brainiac, fora deste repositório).
+- **ChatGPT e Codex** (2026-12-16), conferido na `dev`: endereços e tipos (12 aceitos, 24 recusados), linha de
+  origem, metadados e recusas do registro; sheet sem conexão, com uma, duas e quatro, erro, carregando,
+  perfis sem permissão, desconectar, tema escuro e 390 px, com os dados trocados só no navegador; autorização
+  com ChatGPT, Codex e Claude Code por uma rota temporária, já removida, e o erro na rota real. **Falta**, e só
+  dá para fazer **depois de publicar**: (a) ChatGPT de ponta a ponta: conectar, consultar, preparar e abrir
+  (critério 1), o que também mostra se o plano da squad grava (decisão #46) e os nomes do menu (decisão #48). A
+  OpenAI não documenta o que o ChatGPT manda no registro; se for recusado, procurar "Registro recusado" no
+  log; (b) Codex pela CLI e pela extensão (critério 2); o registro só foi conferido no código-fonte dele;
+  (c) as quatro conexões da mesma pessoa ao mesmo tempo (critério 3) e a linha de origem em casos reais
+  (critério 4); (d) **reconectar o Claude e o Claude Code e deixar o acesso renovar**, porque os metadados
+  passaram a anunciar o emissor (critério 5); (e) perguntar à Squad IA se o Brainiac aceita ChatGPT e Codex
+  (decisão #47); (f) logos oficiais da OpenAI.
 - `npm run lint` não roda no Next 16 (`next lint` foi removido; o script trata `lint` como pasta).
   Por enquanto, rodar `npx eslint <arquivos>`.
 - O aviso "Claude desconectado" foi corrigido (`mutateAsync`) depois do teste e não foi reconferido.
@@ -384,9 +418,91 @@ em [`prototipo/capturas/`](prototipo/capturas/) são a referência de estrutura 
 implementada acrescenta o campo **Senha do Softflow** (decisão #14), que o protótipo não tem. O
 modal em duas colunas segue [`prototipo/modal-duas-colunas.html`](prototipo/modal-duas-colunas.html)
 (capturas `11` a `13`); as alternativas descartadas estão em
-[`prototipo/modal-propostas.html`](prototipo/modal-propostas.html).
+[`prototipo/modal-propostas.html`](prototipo/modal-propostas.html). O modal foi substituído pelo sheet de
+[`prototipo/assistentes-ia.html`](prototipo/assistentes-ia.html) (capturas `16` a `25`); os passos do ChatGPT
+diferem dele pela decisão #48.
 
 ## Histórico da implementação
+
+### Especificação da mudança de 2026-12-16: ChatGPT e Codex
+
+> Implementada em 2026-12-16 (ver "Andamento da implementação"). Decisões #42 a #48 em
+> [`decisoes.md`](decisoes.md). Fontes conferidas em 2026-12-16:
+> [autenticação de MCP da OpenAI](https://developers.openai.com/plugins/build/auth),
+> [MCP no Codex](https://learn.chatgpt.com/docs/extend/mcp) e
+> [modo desenvolvedor do ChatGPT](https://developers.openai.com/api/docs/guides/developer-mode).
+
+#### Situação de hoje
+
+As ferramentas do MCP servem para qualquer cliente; o que barra é o login (`isRedirectUriPermitida`).
+
+| Cliente | Endereço de retorno | Hoje |
+|---------|---------------------|------|
+| ChatGPT | `https://chatgpt.com/connector/oauth/<id>`, ou `https://chatgpt.com/connector_platform_oauth_redirect` se o servidor anuncia o emissor | recusado |
+| Codex (CLI, extensão e app de desktop do ChatGPT, que dividem a configuração) | `http://127.0.0.1:<porta>/callback/<id>`; sem o `<id>` em parte dos casos, se o servidor anuncia o emissor | com `<id>`, recusado |
+
+Já atendido: DCR, PKCE S256, cliente público (`none`), `resource` e o `iss` na resposta da autorização.
+
+#### O que muda
+
+1. **Anunciar o emissor:** `authorization_response_iss_parameter_supported: true` nos metadados do servidor
+   de autorização. O `iss` já é enviado; conferir que vai também em **toda** resposta de erro. Com isso, o
+   ChatGPT usa o endereço fixo, que entra na lista por igualdade exata. O endereço com `<id>` não entra.
+2. **Codex:** aceitar `http://127.0.0.1:<porta>/callback/<id>`, com `<id>` só de letras, números, `-` e
+   `_`, sem query nem fragmento, além do `/callback` que já passa.
+3. **Tipos `chatgpt` e `codex`** em `TIPOS_CLIENTE` (coluna de texto, sem migração). ChatGPT sai do
+   endereço. Codex com `<id>` também; sem `<id>`, o endereço é igual ao do Claude Code, então o tipo sai do
+   `client_name` do registro. Esse nome é informado pelo próprio cliente: serve para rótulo e para separar
+   conexões, nunca para dar permissão.
+4. **Linha de origem** pelo tipo da conexão (`linhaOrigemClaude`, incluindo lote e a regra que preserva a
+   linha na edição).
+5. **Telas** (protótipo aprovado, decisões #44 e #45): estrutura e textos em
+   [`prototipo/assistentes-ia.html`](prototipo/assistentes-ia.html), aparência nas capturas `16` a `25` de
+   [`prototipo/capturas/`](prototipo/capturas/).
+   - **Menu do usuário:** o item "Claude" vira "Assistentes de IA", com "Claude, ChatGPT e Codex" e a
+     quantidade de conexões ("2 conectados" ou "Não conectado").
+   - **Sheet:** substitui o modal em duas colunas. Uma linha por cliente: conectado mostra "Conectado · usado
+     há 5 minutos" e o botão de desconectar; sem conexão, "Como conectar" abre os passos abaixo da linha, um
+     cliente por vez. Abaixo, o que o perfil permite (abrir, editar, anotar) e a seção do Brainiac. Fecha
+     pelo X, Esc ou clique fora. A confirmação de desconectar é uma janela própria. Carregando e erro
+     continuam como hoje, no novo formato.
+   - **Autorização:** nome, logo e textos do cliente que está conectando, inclusive em "vai poder", na nota
+     da senha e no erro ("Volte ao ChatGPT…").
+   - **Logos:** os marcadores tracejados são do ChatGPT e do Codex. Só com arquivo oficial da OpenAI (decisão
+     #20); sem ele, usar um quadro neutro com a inicial.
+
+#### Critérios de aceite
+
+1. ChatGPT conecta, consulta, prepara e abre um caso, com confirmação antes de gravar.
+2. O mesmo no Codex, pela CLI e pela extensão.
+3. A mesma pessoa com Claude, Claude Code, ChatGPT e Codex: quatro conexões; desconectar uma não afeta as
+   outras.
+4. Caso aberto por cada um traz o nome certo na linha de origem.
+5. Claude e Claude Code continuam conectando e renovando o acesso depois do item 1 de "O que muda".
+6. Sheet sem nenhuma conexão, com uma e com quatro; passos abertos; tema escuro; 390 px sem rolagem lateral.
+7. Endereço parecido (`https://chatgpt.com.exemplo.com/...`, `/callback/../x`, com query) é recusado.
+
+#### Perguntas em aberto
+
+A 1, a 3 e a 4 viraram P5, P6 e P7 em "Perguntas do Claude Code".
+
+1. **(PO)** Qual plano do ChatGPT a squad usa? A documentação diverge: a de desenvolvedores lista Plus, Pro,
+   Business, Enterprise e Education; a central de ajuda fala de gravação só em Business, Enterprise e Edu,
+   e no Business só administradores ligam o modo desenvolvedor.
+2. **(dev, respondida na Fase 0)** Qual endereço e qual `client_name` o Codex registra no DCR sem configuração prévia? A
+   documentação não diz. Capturar do registro real na Fase 0.
+3. **(PO, com a Squad IA)** O Brainiac aceita ChatGPT e Codex? O Client ID `brainiac-claude-ai` é do Claude.
+   Até confirmar, os passos do Brainiac ficam só para o Claude, com o aviso que está no protótipo.
+4. **(dev)** Conferir no ChatGPT real os nomes do menu nos passos: a documentação mudou de lugar mais de uma
+   vez.
+
+#### Plano de implementação
+
+1. **Login e tipos:** itens 1 a 4.
+2. **Telas e documentação:** item 5, README e status.
+
+Publicar as duas partes juntas: sem a Parte 2, quem conectar pelo ChatGPT ou pelo Codex não vê a conexão nem
+consegue desconectar pelo Softflow.
 
 ### Especificação da mudança de 2026-12-16: editar caso e anotar
 
@@ -1171,6 +1287,43 @@ não cria regra nova) e a própria agenda não expõe nada que a pessoa não vej
 Resposta (2026-11-25, Claude Code): C. A própria agenda só com a conexão; a de outra pessoa com
 `audit-all-users`. Ver decisão #33.
 
+### P5 — Plano do ChatGPT da squad · respondida → decisão #46
+
+Fase: Fase 0 de ChatGPT e Codex (2026-12-16). Contexto: é a pergunta em aberto 1. As páginas da OpenAI
+relidas na Fase 0 não dizem quais planos aceitam servidor MCP próprio com ferramentas que gravam. Se o
+plano da squad não aceitar, o ChatGPT só consulta, e o critério de aceite 1 não tem como ser cumprido.
+Opções: **A)** informar o plano agora e ajustar a nota do sheet a ele. **B)** implementar com a nota
+genérica do protótipo ("Depende do plano do ChatGPT…") e descobrir no teste real, depois de publicar.
+Recomendação do Claude Code: B, porque o plano não muda nada no login nem nos tipos, e o teste no ChatGPT
+só é possível com o endereço público.
+
+Resposta (2026-12-16, Claude Code): B. Nota genérica; o plano se confirma no teste real. Ver decisão #46.
+
+### P6 — Brainiac no ChatGPT e no Codex · respondida → decisão #47
+
+Fase: Fase 0 de ChatGPT e Codex (2026-12-16). Contexto: é a pergunta em aberto 3 e depende da Squad IA. O
+Client ID que o Softflow mostra (`BRAINIAC_OAUTH_CLIENT_ID`) é o do Claude.
+Opções: **A)** esperar a confirmação da Squad IA antes da Parte 2. **B)** publicar com os passos só do
+Claude e o aviso do protótipo, e acrescentar os outros quando houver confirmação.
+Recomendação do Claude Code: B, porque abrir e editar caso não depende do Brainiac e o aviso já cobre a
+lacuna.
+
+Resposta (2026-12-16, Claude Code): B. Passos só do Claude, com o aviso. Ver decisão #47.
+
+### P7 — Passos do ChatGPT no sheet · respondida → decisão #48
+
+Fase: Fase 0 de ChatGPT e Codex (2026-12-16). Contexto: o protótipo aprovado manda ligar o **Developer
+mode** em **Settings → Security and login** e depois usar **Plugins → +**. A
+[página atual da OpenAI](https://developers.openai.com/api/docs/guides/developer-mode) não fala em ligar
+esse modo: manda abrir **Plugins** (`https://chatgpt.com/plugins`), clicar em **+** → **Add custom MCP
+server**, informar nome, endereço e autenticação, marcar **I understand and want to continue**, escolher
+**Create as a plugin** e instalar o plugin. Só uma conta do ChatGPT confirma qual vale.
+Opções: **A)** seguir a página atual e conferir no ChatGPT real antes de divulgar. **B)** manter os passos
+do protótipo. **C)** alguém da squad com ChatGPT confere os nomes antes da Parte 2.
+Recomendação do Claude Code: A, porque é a fonte mais recente; se alguém puder conferir antes, C é melhor.
+
+Resposta (2026-12-16, Claude Code): A. Segue a página atual da OpenAI; conferir no ChatGPT real antes de divulgar. Ver decisão #48.
+
 ## Andamento da implementação
 
 - [x] Fase 0 (2026-11-19); P3 respondida, P1 e P2 abertas
@@ -1277,6 +1430,56 @@ tabela da especificação bate, com uma exceção, descrita abaixo. Decidido pel
 - [x] Parte 3: anotação e edição de caso (2026-12-16). `lib/conector-claude/mcp/anotacao.ts` e `edicao.ts`, as três ferramentas em `servidor.ts`, as duas linhas nas `INSTRUCOES`, "Pode editar casos" no `softflow_eu` e `recusaPorTipo` em `caso.ts` (código de um tipo usado na ferramenta de outro diz qual chamar). `tipo = 'edicao'` sem migração; a prévia guarda o PATCH, o valor anterior de cada campo, a anotação e o andamento. `atualizarCaso` recebe `ultimaAnotacao`, para a DM de report concluído levar a anotação da própria edição. Decidido pelo Claude Code: prévia com pendência e nenhuma mudança válida não gera código; resumo com quebra de linha vira uma linha só; sem resposta do legado no PATCH, repetir o código confere o caso e, se os campos já têm o valor novo, só termina o que falta. **Report é recusado por `softflow_preparar_edicao` até a Parte 4** (a anotação já vale para report). Conferido com a API simulada (cliente MCP em memória, 30 cenários: critérios 1 a 5, 7, 8 e 9, prévia vencida, recusa do legado, códigos de outro tipo, sem resposta) e com a API de dev no caso 105634, com as prévias em memória para não gravar no banco da produção: cada campo menos categoria e origem, três gravações simultâneas (um PATCH e uma anotação), conflito com edição no meio, repetição do código e anotação repetida. O caso voltou ao estado original; sobraram nele as duas anotações de teste. Resposta da pergunta 3: `NaoPlanejado`, `atribuido_qa: 0` e `Modulo: ""` sozinhos funcionam e não mexem em mais nada (QA volta com id `"0"`, módulo volta `null`). `data_anotacao` vem na hora de São Paulo. Falta a gravação e a releitura da prévia `pe_` no Postgres de verdade, que só o conector conectado exercita
 - [x] Parte 4: reports no conector (2026-12-16). `lib/casos/edicao/aplicar-edicao-report.ts` (função pura: aplica versão, status e análise, com `computeCasoEditSync` entre os passos e `computeCasoEditSave` no fim), `buildReportUpdateFields` tirado de `buildCasoUpdatePayload` (a tela e o conector montam os `report_*` no mesmo lugar), `status_analise` em `softflow_buscar_opcoes` e `softflow_preparar_edicao`, `[automático]` e avisos na prévia (DM ao concluir, incompleto sem anotação, ocorrência na tela). Decidido pelo Claude Code: a prévia mostra também a conclusão e o responsável pela análise quando mudam; a hora da conclusão é a da gravação, não a da prévia; versão nova junto com o status que o report já tem respeita os dois pedidos (na tela, voltar o status ao valor original no mesmo formulário é ignorado), o que substitui o exemplo "versão normal junto com caso 8" da Fase 0; trocar o dev repetindo o status 8 ou a análise 21 que o report já tem é aceito, como na tela, porque a regra do dev 631 só vale quando o status muda. A análise 25 (Não procedente) segue o código da tela: não muda o caso nem a conclusão. Conferido com a API simulada: 204 combinações (12 estados × 17 pedidos) com os mesmos status, dev e `report_*` de uma simulação do formulário, nenhuma com `report_data_limite`, fora os 3 casos da versão com o status atual; conflitos, Duplicado recusado, DM com a anotação da edição. Na API de dev, report 105472: análise 23, BACKLOG, caso 8, análise 20 com caso em 8, análise 21 e a volta ao estado original, com a data limite intacta em todos os passos. Conclusão de report só na simulação, para não mandar DM a pessoas reais
 - [x] Parte 5: telas e documentação (2026-12-16). `podeEditarCaso` e `podeAnotar` na página de autorização e no `GET /api/db/claude-conexao`; lista de permissões com os dois itens novos, "Excluir casos" em "Não vai poder" e o aviso amarelo só com o que o perfil não permite; modal com "Pode abrir casos: Sim · Editar: Sim". Também atualizados, porque ficariam errados: a coluna escura do modal ("Nenhum caso é criado ou editado sem você confirmar", e os itens de edição e anotação) e o texto do Desconectar. Conferido no navegador com o perfil real e com perfis simulados (só `list-case` e nenhum), em 800px e 390px, e o modal em 1280px e 390px. README no formato padrão, contexto e status
+
+### ChatGPT e Codex (mudança de 2026-12-16)
+
+Fase 0 (2026-12-16): os arquivos e funções citados existem e nenhuma decisão de outra pasta conflita. P5 a
+P7 respondidas (decisões #46 a #48).
+
+Conferido:
+
+- **Pergunta em aberto 2 (dev), respondida pelo código-fonte do Codex** (`openai/codex`, `main`,
+  `codex-rs/rmcp-client/src/oauth_callback.rs` e `oauth_client_registration.rs`; o Codex não foi executado):
+  o DCR vai com `client_name: "Codex"` e `token_endpoint_auth_method: "none"`. Com
+  `authorization_response_iss_parameter_supported: true` e o `issuer` nos metadados, o retorno é
+  `http://127.0.0.1:<porta>/callback`; sem isso, `/callback/<id>`, com 12 caracteres base64url. Depois do
+  item 1, portanto, o caso normal é **sem** `<id>`, e o tipo `codex` sai do `client_name`. Retorno com
+  `localhost` e `<id>` continua recusado.
+- **ChatGPT:** a [documentação](https://developers.openai.com/plugins/build/auth) confirma o endereço fixo
+  quando o servidor anuncia o emissor, com o mesmo valor em `issuer` e em `authorization_servers` (já é
+  assim) e `iss` em toda resposta. Ela **não diz** o que o ChatGPT manda no DCR (`redirect_uris`,
+  `client_name`, método de autenticação). Só o teste real confirma.
+- **`iss`:** vai no sucesso e no cancelamento, os dois únicos retornos por redirecionamento. Os demais erros
+  ficam na tela e não redirecionam.
+- **Banco:** `tipo_cliente` é texto livre, sem migração. A validação do `DELETE ?tipo=` sai de
+  `TIPOS_CLIENTE`.
+- **Anotações das ferramentas:** as 12 já têm `readOnlyHint`, que é o que o ChatGPT usa para pedir
+  confirmação ao gravar.
+
+Fora do plano, entram na entrega porque ficariam errados:
+
+- `INSTRUCOES` manda a pessoa ao "menu do usuário → Claude", e as mensagens de conexão expirada dizem
+  "conecte o Claude de novo" (`with-conector-permission.ts`, `legacy-token.ts`).
+- O título da página de autorização é fixo em "Conectar o Claude".
+- `tipoClienteDoRedirect` só recebe o endereço: passa a receber também o nome do cliente, nos dois lugares que
+  a usam (a página e o `POST /api/oauth/autorizar`).
+
+Decidido pelo Claude Code:
+
+- **Linha de origem do Claude Code** passa a dizer "Aberto pelo Claude Code…", pela decisão #43 (hoje diz
+  "Claude"). A edição reconhece os quatro nomes e preserva a linha original, seja qual for o cliente que edita.
+- **Registro recusado** grava no log o `client_name` e os endereços pedidos, para descobrir o que o ChatGPT
+  manda se o primeiro teste falhar.
+- **Erro na autorização:** usa o nome do cliente quando o endereço de retorno é conhecido; senão, "Volte ao
+  aplicativo".
+- **Anotar** continua dependendo de `list-case` (decisão #40). O protótipo mostra o item sempre permitido.
+- **Logos:** não há arquivo oficial da OpenAI no repositório. Fica o quadro neutro com a inicial até o usuário
+  enviar os arquivos.
+- **Espaçamentos** de 10, 12, 14 e 20 px do protótipo vão para a escala 8/16/24. Nenhum token novo.
+
+- [x] Fase 0 (2026-12-16)
+- [x] Parte 1: login e tipos (2026-12-16). Emissor anunciado nos metadados; endereço fixo do ChatGPT e `/callback/<id>` do Codex na lista; `resolverTipoCliente(redirectUri, nomeCliente)` no lugar de `tipoClienteDoRedirect`, chamado só em `validarPedidoAutorizacao`, que devolve `tipoCliente` à página e à rota; `lib/conector-claude/linha-origem.ts` com a linha dos quatro clientes (abertura, lote e edição); registro recusado no log; textos sem "Claude" nas instruções e na conexão expirada. Conferido: 12 endereços aceitos com o tipo certo e 24 recusados (critério 7), a linha nos quatro tipos com e sem lote e preservada na edição, metadados e três recusas do registro no dev server, eslint e build. Nenhum registro aceito foi feito no dev server, porque o banco do `.env` é o da produção; o login de ponta a ponta fica para o teste real
+- [x] Parte 2: telas e documentação (2026-12-16). `conexao-modal/` virou `assistentes-ia/` (sheet), `logo-cliente.tsx` por tipo, autorização e erro com o cliente que conecta, menu "Assistentes de IA" com a quantidade. Decidido pelo Claude Code: a data da conexão foi para o `title` da linha; o Brainiac mantém o passo "Entrar no Brainiac", que o protótipo tinha resumido; o aviso amarelo diz "só vai consultar e anotar" ou "só vai consultar", conforme `list-case`. Conferido no navegador em 1280 e 390 px (detalhes em "Testes feitos e pendências"), eslint e build
 
 ### Plano de implementação (original)
 

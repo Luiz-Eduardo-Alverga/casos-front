@@ -1,7 +1,8 @@
+import type { TipoCliente } from "@/lib/conector-claude/config";
 import { fetchWithAuth } from "@/lib/fetch";
 
-/** Tipo de cliente da conexão (decisão #25). */
-export type TipoClienteConexao = "claude" | "claude-code";
+/** Tipo de cliente da conexão (decisões #25 e #43). */
+export type TipoClienteConexao = TipoCliente;
 
 export interface ClaudeConexao {
   tipo: TipoClienteConexao;
@@ -12,14 +13,14 @@ export interface ClaudeConexao {
 }
 
 export interface ClaudeConexaoStatus {
-  /** Há pelo menos uma conexão ativa (pílula do menu e da seção Softflow). */
+  /** Há pelo menos uma conexão ativa. */
   conectado: boolean;
   /** No máximo uma por tipo de cliente. */
   conexoes: ClaudeConexao[];
   podeAbrirCaso: boolean;
   podeEditarCaso: boolean;
   podeAnotar: boolean;
-  /** Endereço que a pessoa cadastra no Claude (`.../api/mcp`). */
+  /** Endereço que a pessoa cadastra no assistente (`.../api/mcp`). */
   enderecoConector: string;
   /** Conector do Brainiac recomendado (decisões #17, #18 e #21); null = variável ausente. */
   brainiac: { endereco: string | null; clientId: string | null };

@@ -1,5 +1,5 @@
 /**
- * Um passo do modal: o texto e, opcionalmente, um bloco logo abaixo dele (campo de copiar, nota),
+ * Um passo do sheet: o texto e, opcionalmente, um bloco logo abaixo dele (campo de copiar, nota),
  * alinhado com o texto e não com o número (decisão #26).
  */
 export interface Passo {
@@ -7,7 +7,7 @@ export interface Passo {
   bloco?: React.ReactNode;
 }
 
-/** Lista de passos com número em círculo (seções Softflow e Brainiac do modal). */
+/** Lista de passos com número em círculo (seções Softflow e Brainiac). */
 export function PassosNumerados({ passos }: { passos: Passo[] }) {
   return (
     <ol className="flex flex-col gap-2">
