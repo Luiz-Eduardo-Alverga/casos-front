@@ -1201,6 +1201,35 @@ Code:
 - [x] Parte 3: lote (`softflow_preparar_casos` e `softflow_abrir_casos`) (2026-11-25). Coluna `tipo` em `claude_previas_caso` (migração `0013_conector_claude_previa_tipo`, **aplicada no banco do `.env` em 2026-11-25** com o ok do usuário; esse banco é o mesmo da produção, e a coluna tem default, então o código publicado segue funcionando), `setPreviaPayload`, `lib/conector-claude/mcp/lote.ts` e as duas ferramentas. Em `caso.ts`, a resolução saiu de `prepararCaso` para `resolverCaso` (sem gravar), com `criarCatalogosCache` para buscar cada catálogo uma vez por requisição; `abrirCaso` recusa prévia de lote e `erroDaApi` não repete a frase quando o legado a manda em `message` e em `errors`. Decidido pelo Claude Code: `pai.novo.resumo` é opcional (padrão `titulo_base`); a linha de origem das partes leva "(lote de N casos, pai X)" e a do pai novo "(caso pai de um lote de N casos)", com o número do pai trocado na abertura; a relação "É FILHO DE" tem descrição "PARTE n/N de: <titulo_base>" e a "É PAI DE", o título da parte; cada parte é aberta e ligada antes da seguinte; depois de começar, a retomada vale mesmo com a prévia vencida. Conferido na API de dev com a sessão do navegador (rota temporária, removida, ligada a uma conexão de teste já revogada, também removida): lote de 3 com pai novo no Softflow, projeto 3278, com o resumo da parte 2 apagado na prévia gravada → parou na parte 2 com pai **104305** e parte 1 **104306** abertos e ligados; restaurado o resumo, a mesma chamada abriu só **104307** e **104308**; a terceira chamada devolveu o mesmo resultado sem criar nada; o pai ficou com as três "É PAI DE", a parte 2 com a importância sobreposta (5) e a linha de origem com o pai; a descrição do pai com a lista das partes. Prévia de 12 partes com pai existente (104305): `PARTE 01/12` a `12/12`, uma parte com dev inexistente bloqueou o lote e a abertura foi recusada. Pelo cliente MCP do SDK: 9 ferramentas, anotações, menos de 2 e mais de 15 casos recusados, sem `create-case`
 - [x] Parte 4: README no formato padrão e status (2026-11-25). A especificação foi para o "Histórico da implementação"; o passo 7 da `xp-planejar` (Brainiac) ficou como pendência para o usuário, em "Testes feitos e pendências"
 
+### Editar caso e anotar (mudança de 2026-12-16)
+
+Fase 0 (2026-12-16): os arquivos e funções citados existem e nenhuma decisão de outra pasta conflita.
+Sem perguntas abertas. As regras de report foram simuladas com `computeCasoEditSync` +
+`computeCasoEditSave` a partir de 7 estados (caso/análise 1/0, 1/20, 1/21, 8/21, 8/0, 10/23, 9/20): a
+tabela da especificação bate, com uma exceção, descrita abaixo. Decidido pelo Claude Code:
+
+- **Exceção da tabela:** com a análise já em 21 e o caso fora do 8, pedir caso 8 leva a análise a `"0"`
+  (o sync limpa a análise 21 quando o status do caso muda), e não a mantém em 21. Vale o código, como a
+  especificação manda; a prévia mostra a mudança com `[automático]`.
+- **Vários campos no mesmo pedido:** as funções esperam uma mudança por vez, como na tela. O conector
+  aplica versão, depois `status`, depois `status_analise`, com o sync entre elas, e só marca como
+  alterado o campo que muda em relação ao passo anterior.
+- **Regra que desfaz um pedido:** se, depois das regras, um campo pedido terminar com outro valor (dev
+  diferente de 631 com caso 8, ou versão normal junto com caso 8 num report que já está no 8), vira
+  "Falta resolver". Generaliza a regra do dev 631 da especificação.
+- **Importância em report** usa o catálogo de `CASO`, como o card de classificação da tela.
+- **Pergunta 3 (dev):** nenhuma tela manda `NaoPlanejado` nem `atribuido_qa: 0` sozinhos (a aba Produção
+  manda o primeiro com tempo e tamanho; o formulário manda o segundo com todos os campos). Testar na
+  Parte 3, junto com `InformacoesAdicionais` e `Modulo` vazios: o `PUT` de produção do legado ignora
+  texto vazio (decisão #9 de [`casos/`](../casos/decisoes.md)), e o `PATCH` pode fazer o mesmo.
+
+- [x] Fase 0 (2026-12-16)
+- [ ] Parte 1: data limite não é limpa ao marcar Requisito Incompleto (`(reports)`)
+- [ ] Parte 2: base compartilhada (`atualizar-caso.ts`, `criar-anotacao.ts`, `lib/casos/edicao/`)
+- [ ] Parte 3: anotação e edição de caso (as três ferramentas, instruções e `softflow_eu`)
+- [ ] Parte 4: reports no conector (`status_analise` e as regras da tabela)
+- [ ] Parte 5: telas e documentação
+
 ### Plano de implementação (original)
 
 Um commit por parte, na `dev`, com escopo `(conector-claude)`.
