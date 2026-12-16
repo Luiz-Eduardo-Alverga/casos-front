@@ -233,6 +233,10 @@ usuário):
 Especificação aprovada e ainda não implementada fica em `docs/<slug>/README.md` com **"Estado:
 planejado"** (ou com a seção "Próxima mudança planejada") e aparece aqui.
 
+- **Conector do Claude: editar caso e anotar** (planejado em 2026-12-16). Editar textos, planejamento,
+  pessoas e status de casos e reports, com prévia "de → para", e escrever anotação pelo chat.
+  Especificação em [`conector-claude/`](conector-claude/README.md), seção "Próxima mudança planejada";
+  decisões #34 a #40.
 - **Avisos: rascunhos e avisos enviados**: o botão "Salvar rascunho" ficou fora do envio de
   avisos até existir uma tela para ver e retomar rascunhos e enviados (decisão #13 de
   [`avisos/`](avisos/decisoes.md)).

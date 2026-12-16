@@ -131,7 +131,8 @@ Integrações laterais (não são telas, mas fazem parte da experiência):
   relações e anexos) para o dev implementar, e o Claude Code conecta (retorno loopback), com uma
   conexão por tipo de cliente. Ainda na `dev`: abrir vários casos de uma vez como partes filhas de
   um caso pai (`PARTE n/N` no título), buscar casos com os filtros da tela de Casos e ver a agenda
-  do dev na sprint atual. Ver [`conector-claude/`](conector-claude/README.md).
+  do dev na sprint atual. Planejado (2026-12-16): editar caso e report e escrever anotação. Ver
+  [`conector-claude/`](conector-claude/README.md).
 - **Anexos** — upload no S3 da Softcom (presign/multipart pelo servidor), para casos e documentação.
 
 ---

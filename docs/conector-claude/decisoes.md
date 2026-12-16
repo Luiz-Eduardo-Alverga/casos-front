@@ -211,3 +211,40 @@ Claude, 2026-11-19, com protótipo em [`prototipo/`](prototipo/).
     ver o Painel de outra pessoa ("Ver como") exige `audit-all-users`. Repetir essa regra evita que
     qualquer dev veja pelo Claude a agenda de um colega, o que a tela não deixa (decisão #5: o conector
     não cria regra nova). Resposta da P4 (2026-11-25).
+
+34. **O conector passa a editar caso e a escrever anotação.** Revoga em parte a decisão #2 (edição,
+    status e anotação ficavam de fora); anexos, produção, clientes, relações fora do lote e exclusão
+    continuam de fora. **Por quê:** o usuário abre casos pelo Claude e de vez em quando precisa
+    corrigir um que já existe, e hoje tem que ir à tela (2026-12-16).
+
+35. **Dá para editar textos (resumo, descrição, informações adicionais), planejamento (projeto,
+    versão, módulo, importância, categoria, origem, não planejado), pessoas (dev, QA, relator) e
+    status.** Produto e as flags Liberação, Entregue e Atualização Automática ficam na tela. **Por
+    quê:** escolha do usuário (2026-12-16) para os quatro grupos. Trocar o produto invalida versão e
+    módulo e não foi pedido.
+
+36. **Editar é em dois passos, como abrir: prévia com "de → para" e gravação pelo código.** Só os
+    campos que mudam vão no PATCH, e a gravação é recusada se algum deles mudou no Softflow depois da
+    prévia. **Por quê:** mantém a regra da decisão #6 (nada é gravado sem o ok). Ao contrário da
+    abertura, a edição apaga o valor anterior, então a pessoa precisa ver o que sai, e o Claude não
+    pode passar por cima do que um colega acabou de mudar.
+
+37. **Anotação é gravada direto, numa chamada só, quando a pessoa pede; texto escrito pelo Claude é
+    mostrado no chat antes.** É a exceção à regra de prévia da decisão #6. **Por quê:** escolha do
+    usuário (2026-12-16). A anotação só acrescenta, não substitui nada, e pode ser corrigida na tela.
+
+38. **A anotação é opcional na edição: pode ir junto, na mesma prévia e no mesmo ok, ou sozinha.** A
+    edição não cria anotação automática. **Por quê:** escolha do usuário (2026-12-16). O que mudou já
+    fica na aba Histórico do caso; a anotação serve para explicar o motivo, quando houver.
+
+39. **A edição vale para casos e reports, e o report segue as mesmas regras da tela de edição**
+    (status, análise, versão, dev e data limite andam juntos), com o mesmo código, não uma cópia.
+    Marcar report como Duplicado fica na tela. **Por quê:** escolha do usuário (2026-12-16) de incluir
+    reports. Duas versões da regra se separariam com o tempo. Duplicado exige vincular outro caso por
+    uma chamada própria.
+
+40. **Editar pelo conector exige `edit-case`, também em report; anotar exige `list-case`; caso
+    bloqueado não é editado, mas aceita anotação.** **Por quê:** é o que a tela faz hoje (decisão #5:
+    o conector não cria regra nova). O layout de quem só tem `edit-report` não salva os campos do
+    formulário, só as ações do rodapé; a aba Anotações não pede permissão de edição nem trava com o
+    caso bloqueado. Decisão tomada no planejamento, a partir do código.
