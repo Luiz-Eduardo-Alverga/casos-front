@@ -1,4 +1,4 @@
-import { CASO_STATUS_CONCLUIDO_ID } from "@/components/casos/edicao/report-analise-modal/utils";
+import { CASO_STATUS_CONCLUIDO_ID } from "@/lib/casos/edicao/report-analise";
 import {
   findUsuarioIdByNome,
   getUltimaAnotacao,

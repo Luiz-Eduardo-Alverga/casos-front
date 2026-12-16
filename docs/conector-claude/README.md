@@ -254,6 +254,9 @@ memória, o deploy tem uma réplica); log de cada conexão, desconexão e caso a
 
 - `lib/casos/criar-caso.ts`: criação de caso + DM do Discord, fora da rota (usada pela tela e pelo
   conector).
+- `lib/casos/atualizar-caso.ts` e `lib/casos/criar-anotacao.ts`: PATCH (com a DM de report concluído) e
+  anotação, fora das rotas.
+- `lib/casos/edicao/`: as regras da tela de edição de caso e report, puras.
 - `lib/casos/payload.ts` e `lib/casos/versao-produto.ts`: helpers puros de payload e versão, sem
   React (os arquivos de `components/casos/shared/` só reexportam).
 - `lib/auxiliar/catalogos.ts`: chamadas dos catálogos `/auxiliar/*` recebendo o `Authorization`.
@@ -1225,7 +1228,7 @@ tabela da especificação bate, com uma exceção, descrita abaixo. Decidido pel
 
 - [x] Fase 0 (2026-12-16)
 - [x] Parte 1: data limite não é limpa ao marcar Requisito Incompleto (`(reports)`) (2026-12-16). `use-report-acoes.tsx`, `compute-caso-edit-save.ts` e `caso-resumo-status-actions.tsx`. Conferido com eslint, build e a simulação dos 7 estados (nenhum resultado traz mais `dataLimite`; o dev 631 continua). Conferido na tela com a API de dev: 105390 pela listagem e 105472 pela edição foram para caso 8, análise 21 e dev 631 com a data limite intacta; na listagem, os incompletos aparecem agrupados por prazo. O caso "análise já em 21" do critério 10 só foi conferido na simulação
-- [ ] Parte 2: base compartilhada (`atualizar-caso.ts`, `criar-anotacao.ts`, `lib/casos/edicao/`)
+- [x] Parte 2: base compartilhada (`atualizar-caso.ts`, `criar-anotacao.ts`, `lib/casos/edicao/`) (2026-12-16). As funções puras de `report-analise-modal/utils.ts` foram para `lib/casos/edicao/report-analise.ts`; os caminhos antigos são pontes. Simulação dos 7 estados idêntica à da Parte 1, eslint e build. Na tela, com a API de dev: report 105472 de volta a Aberto (caso 8 → 1, análise 21 → 0, data limite intacta), caso 105634 salvo com texto novo em Informações adicionais e anotação criada. Não testada a conclusão de report, para não mandar DM a pessoas reais. Já respondido para a Parte 3: `PATCH` só com `InformacoesAdicionais: ""` limpa o campo (volta `null`) e não mexe no resto
 - [ ] Parte 3: anotação e edição de caso (as três ferramentas, instruções e `softflow_eu`)
 - [ ] Parte 4: reports no conector (`status_analise` e as regras da tabela)
 - [ ] Parte 5: telas e documentação

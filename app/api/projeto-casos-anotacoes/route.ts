@@ -1,5 +1,5 @@
-import { api } from "@/lib/axios";
 import { getAuthorizationHeader } from "@/lib/auth-server";
+import { criarAnotacao } from "@/lib/casos/criar-anotacao";
 
 export async function POST(request: Request) {
   try {
@@ -9,15 +9,13 @@ export async function POST(request: Request) {
     }
     const body = await request.json();
 
-    const response = await api.post("/projeto-casos-anotacoes", body, {
-      headers: {
-        "Content-Type": "application/json",
-        ...authHeaders,
-      },
-    });
+    const result = await criarAnotacao(
+      { Authorization: authHeaders.Authorization },
+      body,
+    );
 
-    return Response.json(response.data, {
-      status: response.status,
+    return Response.json(result.data, {
+      status: result.status,
       headers: {
         "Content-Type": "application/json",
       },
