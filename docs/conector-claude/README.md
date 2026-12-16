@@ -383,10 +383,12 @@ Já atendido: DCR, PKCE S256, cliente público (`none`), `resource` e o `iss` na
 
 ### Perguntas em aberto
 
+A 1, a 3 e a 4 viraram P5, P6 e P7 em "Perguntas do Claude Code".
+
 1. **(PO)** Qual plano do ChatGPT a squad usa? A documentação diverge: a de desenvolvedores lista Plus, Pro,
    Business, Enterprise e Education; a central de ajuda fala de gravação só em Business, Enterprise e Edu,
    e no Business só administradores ligam o modo desenvolvedor.
-2. **(dev)** Qual endereço e qual `client_name` o Codex registra no DCR sem configuração prévia? A
+2. **(dev, respondida na Fase 0)** Qual endereço e qual `client_name` o Codex registra no DCR sem configuração prévia? A
    documentação não diz. Capturar do registro real na Fase 0.
 3. **(PO, com a Squad IA)** O Brainiac aceita ChatGPT e Codex? O Client ID `brainiac-claude-ai` é do Claude.
    Até confirmar, os passos do Brainiac ficam só para o Claude, com o aviso que está no protótipo.
@@ -1252,6 +1254,37 @@ não cria regra nova) e a própria agenda não expõe nada que a pessoa não vej
 Resposta (2026-11-25, Claude Code): C. A própria agenda só com a conexão; a de outra pessoa com
 `audit-all-users`. Ver decisão #33.
 
+### P5 — Plano do ChatGPT da squad · aberta
+
+Fase: Fase 0 de ChatGPT e Codex (2026-12-16). Contexto: é a pergunta em aberto 1. As páginas da OpenAI
+relidas na Fase 0 não dizem quais planos aceitam servidor MCP próprio com ferramentas que gravam. Se o
+plano da squad não aceitar, o ChatGPT só consulta, e o critério de aceite 1 não tem como ser cumprido.
+Opções: **A)** informar o plano agora e ajustar a nota do sheet a ele. **B)** implementar com a nota
+genérica do protótipo ("Depende do plano do ChatGPT…") e descobrir no teste real, depois de publicar.
+Recomendação do Claude Code: B, porque o plano não muda nada no login nem nos tipos, e o teste no ChatGPT
+só é possível com o endereço público.
+
+### P6 — Brainiac no ChatGPT e no Codex · aberta
+
+Fase: Fase 0 de ChatGPT e Codex (2026-12-16). Contexto: é a pergunta em aberto 3 e depende da Squad IA. O
+Client ID que o Softflow mostra (`BRAINIAC_OAUTH_CLIENT_ID`) é o do Claude.
+Opções: **A)** esperar a confirmação da Squad IA antes da Parte 2. **B)** publicar com os passos só do
+Claude e o aviso do protótipo, e acrescentar os outros quando houver confirmação.
+Recomendação do Claude Code: B, porque abrir e editar caso não depende do Brainiac e o aviso já cobre a
+lacuna.
+
+### P7 — Passos do ChatGPT no sheet · aberta
+
+Fase: Fase 0 de ChatGPT e Codex (2026-12-16). Contexto: o protótipo aprovado manda ligar o **Developer
+mode** em **Settings → Security and login** e depois usar **Plugins → +**. A
+[página atual da OpenAI](https://developers.openai.com/api/docs/guides/developer-mode) não fala em ligar
+esse modo: manda abrir **Plugins** (`https://chatgpt.com/plugins`), clicar em **+** → **Add custom MCP
+server**, informar nome, endereço e autenticação, marcar **I understand and want to continue**, escolher
+**Create as a plugin** e instalar o plugin. Só uma conta do ChatGPT confirma qual vale.
+Opções: **A)** seguir a página atual e conferir no ChatGPT real antes de divulgar. **B)** manter os passos
+do protótipo. **C)** alguém da squad com ChatGPT confere os nomes antes da Parte 2.
+Recomendação do Claude Code: A, porque é a fonte mais recente; se alguém puder conferir antes, C é melhor.
+
 ## Andamento da implementação
 
 - [x] Fase 0 (2026-11-19); P3 respondida, P1 e P2 abertas
@@ -1358,6 +1391,52 @@ tabela da especificação bate, com uma exceção, descrita abaixo. Decidido pel
 - [x] Parte 3: anotação e edição de caso (2026-12-16). `lib/conector-claude/mcp/anotacao.ts` e `edicao.ts`, as três ferramentas em `servidor.ts`, as duas linhas nas `INSTRUCOES`, "Pode editar casos" no `softflow_eu` e `recusaPorTipo` em `caso.ts` (código de um tipo usado na ferramenta de outro diz qual chamar). `tipo = 'edicao'` sem migração; a prévia guarda o PATCH, o valor anterior de cada campo, a anotação e o andamento. `atualizarCaso` recebe `ultimaAnotacao`, para a DM de report concluído levar a anotação da própria edição. Decidido pelo Claude Code: prévia com pendência e nenhuma mudança válida não gera código; resumo com quebra de linha vira uma linha só; sem resposta do legado no PATCH, repetir o código confere o caso e, se os campos já têm o valor novo, só termina o que falta. **Report é recusado por `softflow_preparar_edicao` até a Parte 4** (a anotação já vale para report). Conferido com a API simulada (cliente MCP em memória, 30 cenários: critérios 1 a 5, 7, 8 e 9, prévia vencida, recusa do legado, códigos de outro tipo, sem resposta) e com a API de dev no caso 105634, com as prévias em memória para não gravar no banco da produção: cada campo menos categoria e origem, três gravações simultâneas (um PATCH e uma anotação), conflito com edição no meio, repetição do código e anotação repetida. O caso voltou ao estado original; sobraram nele as duas anotações de teste. Resposta da pergunta 3: `NaoPlanejado`, `atribuido_qa: 0` e `Modulo: ""` sozinhos funcionam e não mexem em mais nada (QA volta com id `"0"`, módulo volta `null`). `data_anotacao` vem na hora de São Paulo. Falta a gravação e a releitura da prévia `pe_` no Postgres de verdade, que só o conector conectado exercita
 - [x] Parte 4: reports no conector (2026-12-16). `lib/casos/edicao/aplicar-edicao-report.ts` (função pura: aplica versão, status e análise, com `computeCasoEditSync` entre os passos e `computeCasoEditSave` no fim), `buildReportUpdateFields` tirado de `buildCasoUpdatePayload` (a tela e o conector montam os `report_*` no mesmo lugar), `status_analise` em `softflow_buscar_opcoes` e `softflow_preparar_edicao`, `[automático]` e avisos na prévia (DM ao concluir, incompleto sem anotação, ocorrência na tela). Decidido pelo Claude Code: a prévia mostra também a conclusão e o responsável pela análise quando mudam; a hora da conclusão é a da gravação, não a da prévia; versão nova junto com o status que o report já tem respeita os dois pedidos (na tela, voltar o status ao valor original no mesmo formulário é ignorado), o que substitui o exemplo "versão normal junto com caso 8" da Fase 0; trocar o dev repetindo o status 8 ou a análise 21 que o report já tem é aceito, como na tela, porque a regra do dev 631 só vale quando o status muda. A análise 25 (Não procedente) segue o código da tela: não muda o caso nem a conclusão. Conferido com a API simulada: 204 combinações (12 estados × 17 pedidos) com os mesmos status, dev e `report_*` de uma simulação do formulário, nenhuma com `report_data_limite`, fora os 3 casos da versão com o status atual; conflitos, Duplicado recusado, DM com a anotação da edição. Na API de dev, report 105472: análise 23, BACKLOG, caso 8, análise 20 com caso em 8, análise 21 e a volta ao estado original, com a data limite intacta em todos os passos. Conclusão de report só na simulação, para não mandar DM a pessoas reais
 - [x] Parte 5: telas e documentação (2026-12-16). `podeEditarCaso` e `podeAnotar` na página de autorização e no `GET /api/db/claude-conexao`; lista de permissões com os dois itens novos, "Excluir casos" em "Não vai poder" e o aviso amarelo só com o que o perfil não permite; modal com "Pode abrir casos: Sim · Editar: Sim". Também atualizados, porque ficariam errados: a coluna escura do modal ("Nenhum caso é criado ou editado sem você confirmar", e os itens de edição e anotação) e o texto do Desconectar. Conferido no navegador com o perfil real e com perfis simulados (só `list-case` e nenhum), em 800px e 390px, e o modal em 1280px e 390px. README no formato padrão, contexto e status
+
+### ChatGPT e Codex (mudança de 2026-12-16)
+
+Fase 0 (2026-12-16): os arquivos e funções citados existem e nenhuma decisão de outra pasta conflita. P5 a
+P7 abertas; as caixas das partes entram aqui quando forem respondidas.
+
+Conferido:
+
+- **Pergunta em aberto 2 (dev), respondida pelo código-fonte do Codex** (`openai/codex`, `main`,
+  `codex-rs/rmcp-client/src/oauth_callback.rs` e `oauth_client_registration.rs`; o Codex não foi executado):
+  o DCR vai com `client_name: "Codex"` e `token_endpoint_auth_method: "none"`. Com
+  `authorization_response_iss_parameter_supported: true` e o `issuer` nos metadados, o retorno é
+  `http://127.0.0.1:<porta>/callback`; sem isso, `/callback/<id>`, com 12 caracteres base64url. Depois do
+  item 1, portanto, o caso normal é **sem** `<id>`, e o tipo `codex` sai do `client_name`. Retorno com
+  `localhost` e `<id>` continua recusado.
+- **ChatGPT:** a [documentação](https://developers.openai.com/plugins/build/auth) confirma o endereço fixo
+  quando o servidor anuncia o emissor, com o mesmo valor em `issuer` e em `authorization_servers` (já é
+  assim) e `iss` em toda resposta. Ela **não diz** o que o ChatGPT manda no DCR (`redirect_uris`,
+  `client_name`, método de autenticação). Só o teste real confirma.
+- **`iss`:** vai no sucesso e no cancelamento, os dois únicos retornos por redirecionamento. Os demais erros
+  ficam na tela e não redirecionam.
+- **Banco:** `tipo_cliente` é texto livre, sem migração. A validação do `DELETE ?tipo=` sai de
+  `TIPOS_CLIENTE`.
+- **Anotações das ferramentas:** as 12 já têm `readOnlyHint`, que é o que o ChatGPT usa para pedir
+  confirmação ao gravar.
+
+Fora do plano, entram na entrega porque ficariam errados:
+
+- `INSTRUCOES` manda a pessoa ao "menu do usuário → Claude", e as mensagens de conexão expirada dizem
+  "conecte o Claude de novo" (`with-conector-permission.ts`, `legacy-token.ts`).
+- O título da página de autorização é fixo em "Conectar o Claude".
+- `tipoClienteDoRedirect` só recebe o endereço: passa a receber também o nome do cliente, nos dois lugares que
+  a usam (a página e o `POST /api/oauth/autorizar`).
+
+Decidido pelo Claude Code:
+
+- **Linha de origem do Claude Code** passa a dizer "Aberto pelo Claude Code…", pela decisão #43 (hoje diz
+  "Claude"). A edição reconhece os quatro nomes e preserva a linha original, seja qual for o cliente que edita.
+- **Registro recusado** grava no log o `client_name` e os endereços pedidos, para descobrir o que o ChatGPT
+  manda se o primeiro teste falhar.
+- **Erro na autorização:** usa o nome do cliente quando o endereço de retorno é conhecido; senão, "Volte ao
+  aplicativo".
+- **Anotar** continua dependendo de `list-case` (decisão #40). O protótipo mostra o item sempre permitido.
+- **Logos:** não há arquivo oficial da OpenAI no repositório. Fica o quadro neutro com a inicial até o usuário
+  enviar os arquivos.
+- **Espaçamentos** de 10, 12, 14 e 20 px do protótipo vão para a escala 8/16/24. Nenhum token novo.
 
 ### Plano de implementação (original)
 
