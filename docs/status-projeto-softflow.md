@@ -49,6 +49,15 @@ coberto.
   Conferido com eslint, build e na tela com a API de dev, pela listagem e pela edição: a data continuou
   a mesma. Falta publicar.
 
+- **Conector: ChatGPT e Codex e o sheet "Assistentes de IA"** (2026-12-16, na `dev`). O login aceita os dois,
+  cada um com conexão própria e o nome na linha de origem do caso ("Aberto pelo ChatGPT…"); o modal virou um
+  sheet com as quatro conexões e a autorização mostra quem está conectando (decisões #42 a #48). Conferido com
+  testes das regras, no dev server e no navegador (1280 e 390 px). Sem migração. **O login real no ChatGPT e
+  no Codex não foi testado**: o ChatGPT só alcança o endereço público. Falta publicar, testar os dois, reconectar
+  o Claude e o Claude Code (os metadados mudaram), conferir os nomes do menu do ChatGPT e o plano da squad,
+  perguntar à Squad IA sobre o Brainiac e receber os logos oficiais da OpenAI. Ver
+  [`conector-claude/`](conector-claude/README.md).
+
 - **Conector do Claude: editar caso e anotar** (2026-12-16, na `dev`). `softflow_preparar_edicao` e
   `softflow_editar_caso` mudam textos, planejamento, pessoas e status de casos e reports, com prévia
   "de → para", recusa se alguém mudou o campo depois da prévia e, em report, as mesmas regras da tela.
@@ -249,9 +258,6 @@ usuário):
 Especificação aprovada e ainda não implementada fica em `docs/<slug>/README.md` com **"Estado:
 planejado"** (ou com a seção "Próxima mudança planejada") e aparece aqui.
 
-- **Conector: aceitar ChatGPT e Codex** (planejado em 2026-12-16).
-  Especificação em [`conector-claude/`](conector-claude/README.md); decisões #42 a #45. Protótipo do
-  sheet "Assistentes de IA" aprovado em 2026-12-16.
 - **Avisos: rascunhos e avisos enviados**: o botão "Salvar rascunho" ficou fora do envio de
   avisos até existir uma tela para ver e retomar rascunhos e enviados (decisão #13 de
   [`avisos/`](avisos/decisoes.md)).

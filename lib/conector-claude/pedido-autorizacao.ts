@@ -1,5 +1,6 @@
 import {
   getMcpResourceUrl,
+  isRedirectUriLoopback,
   isRedirectUriPermitida,
   resolverTipoCliente,
   type TipoCliente,
@@ -60,6 +61,20 @@ export async function validarPedidoAutorizacao(
     cliente,
     tipoCliente: resolverTipoCliente(pedido.redirect_uri, cliente.nome),
   };
+}
+
+/**
+ * Cliente de um pedido inválido, só para o texto do erro ("Volte ao ChatGPT…"). Undefined quando o
+ * endereço de retorno não é conhecido ou, no loopback, quando não há registro para dizer qual é.
+ */
+export async function tipoClienteDoPedidoInvalido(
+  params: Record<string, string>,
+): Promise<TipoCliente | undefined> {
+  const { client_id, redirect_uri } = params;
+  if (!redirect_uri || !isRedirectUriPermitida(redirect_uri)) return undefined;
+  const cliente = client_id ? await getOauthClienteById(client_id) : null;
+  if (!cliente && isRedirectUriLoopback(redirect_uri)) return undefined;
+  return resolverTipoCliente(redirect_uri, cliente?.nome ?? "");
 }
 
 /** Monta a URL de retorno ao cliente com os parâmetros do OAuth. */

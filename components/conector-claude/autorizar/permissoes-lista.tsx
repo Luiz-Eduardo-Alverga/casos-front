@@ -7,33 +7,35 @@ interface Permissoes {
   podeAnotar: boolean;
 }
 
-/** `permissao` ausente vale para qualquer pessoa; `acao` completa "Seu perfil não permite …". */
+/** `permissao` ausente vale para qualquer pessoa; `acao` completa "Seu perfil não permite … casos". */
 const PODE: { texto: string; permissao?: keyof Permissoes; acao?: string }[] = [
-  { texto: "Consultar produtos, versões, projetos e pessoas" },
-  { texto: "Consultar casos pelo número" },
+  { texto: "Consultar e pesquisar casos, produtos, versões, projetos e pessoas" },
   {
     texto: "Abrir casos em seu nome, depois que você confirmar no chat",
     permissao: "podeAbrirCaso",
-    acao: "abrir casos",
+    acao: "abrir",
   },
   {
     texto: "Editar casos e reports em seu nome, depois que você confirmar no chat",
     permissao: "podeEditarCaso",
-    acao: "editar casos e reports",
+    acao: "editar",
   },
   {
     texto: "Anotar em casos quando você pedir",
     permissao: "podeAnotar",
-    acao: "anotar em casos",
+    acao: "anotar",
   },
 ];
 
 const NAO_PODE = ["Excluir casos", "Ver sua senha"];
 
-/** O que o Claude vai e não vai poder fazer; o que o perfil não permite sai riscado. */
-export function PermissoesLista(permissoes: Permissoes) {
+/** O que o cliente vai e não vai poder fazer; o que o perfil não permite sai riscado. */
+export function PermissoesLista({
+  nomeCliente,
+  ...permissoes
+}: Permissoes & { nomeCliente: string }) {
   const semPermissao = PODE.filter((i) => i.permissao && !permissoes[i.permissao]);
-  const soConsulta = semPermissao.length === PODE.filter((i) => i.permissao).length;
+  const naoAltera = !permissoes.podeAbrirCaso && !permissoes.podeEditarCaso;
   const acoesBloqueadas = new Intl.ListFormat("pt-BR", { type: "disjunction" }).format(
     semPermissao.map((i) => i.acao ?? i.texto),
   );
@@ -42,7 +44,7 @@ export function PermissoesLista(permissoes: Permissoes) {
     <div className="flex flex-col gap-4 rounded-lg border border-primary-foreground/15 bg-primary-foreground/5 p-4">
       <div className="flex flex-col gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-primary-foreground/60">
-          O Claude vai poder
+          O {nomeCliente} vai poder
         </p>
         <ul className="flex flex-col gap-2">
           {PODE.map((item) => {
@@ -70,8 +72,9 @@ export function PermissoesLista(permissoes: Permissoes) {
           <p className="flex items-start gap-2 rounded-md bg-status-warning/15 p-2 text-sm text-primary-foreground">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-warning" />
             <span>
-              Seu perfil não permite {acoesBloqueadas}.
-              {soConsulta && " Você pode conectar, mas o Claude só vai consultar."}
+              Seu perfil não permite {acoesBloqueadas} casos.
+              {naoAltera &&
+                ` Você pode conectar, mas o ${nomeCliente} só vai consultar${permissoes.podeAnotar ? " e anotar" : ""}.`}
             </span>
           </p>
         )}

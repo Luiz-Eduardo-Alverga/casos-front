@@ -80,7 +80,7 @@ Ver [`conector-claude/`](../conector-claude/README.md). Variáveis de **runtime*
 |----------|-------|
 | `SOFTFLOW_PUBLIC_URL` | `https://softflow.hostsoftcom.cloud` (sem barra no fim; é o domínio do conector, decisão #13) |
 | `CLAUDE_CONECTOR_CHAVE` | 32 bytes em hex, gerados uma vez com `openssl rand -hex 32` |
-| `BRAINIAC_MCP_URL` | `https://brainiac.softcomtecnologia.com/mcp` (recomendado no modal "Conexão com o Claude"; decisão #18) |
+| `BRAINIAC_MCP_URL` | `https://brainiac.softcomtecnologia.com/mcp` (recomendado no sheet "Assistentes de IA"; decisão #18) |
 | `BRAINIAC_OAUTH_CLIENT_ID` | `brainiac-claude-ai` (o Brainiac não usa DCR; decisão #21) |
 
 - Sem `BRAINIAC_MCP_URL` ou `BRAINIAC_OAUTH_CLIENT_ID`, o campo correspondente some do modal e o
@@ -99,14 +99,19 @@ Ver [`conector-claude/`](../conector-claude/README.md). Variáveis de **runtime*
   `'lote'`, default `'caso'`; compatível com o código anterior). **Aplicar antes de publicar** o código
   dos casos em lote: ele lê e grava a coluna, e sem ela até o `softflow_preparar_caso` falha.
 - A edição pelo conector (`tipo = 'edicao'` na mesma tabela) não tem migração nem variável nova.
-- O Claude Code faz login com retorno para `http://localhost:<porta>/callback` na máquina do dev:
+- O Claude Code e o Codex fazem login com retorno para `http://localhost|127.0.0.1:<porta>/callback` na
+  máquina do dev:
   isso não passa pela VPS nem pelo Cloudflare, só o `/oauth/autorizar` e o `/api/oauth/*`.
 - O Claude chama de `160.79.104.0/21`. O Cloudflare na frente do Softflow não pode bloquear essa
-  faixa em `/.well-known/*`, `/api/oauth/*` e `/api/mcp`.
+  faixa em `/.well-known/*`, `/api/oauth/*` e `/api/mcp`. O ChatGPT também chama dos servidores da OpenAI: se
+  ele não conseguir conectar, conferir no Cloudflare se as chamadas a esses caminhos foram bloqueadas.
+- ChatGPT e Codex não têm migração nem variável nova. Registro de cliente recusado aparece no log como
+  `[conector-claude] Registro recusado`.
 - Depois de publicar, conferir:
   `curl https://softflow.hostsoftcom.cloud/.well-known/oauth-protected-resource/api/mcp` deve
   devolver `"resource": "https://softflow.hostsoftcom.cloud/api/mcp"`, e um `POST` sem token em
-  `/api/mcp` deve devolver `401` com `WWW-Authenticate`.
+  `/api/mcp` deve devolver `401` com `WWW-Authenticate`. Em `/.well-known/oauth-authorization-server` deve
+  vir `authorization_response_iss_parameter_supported: true`.
 
 ## O que não vai para a VPS
 
