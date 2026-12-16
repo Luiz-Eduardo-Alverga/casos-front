@@ -101,7 +101,7 @@ export function criarServidorMcp(session: ConectorSession): McpServer {
     {
       title: "Buscar opções do Softflow",
       description:
-        "Busca até 15 opções (id e nome) de um catálogo usado na abertura e na edição de caso: produto, versao, modulo, projeto, pessoa, categoria, importancia, origem ou status (status serve para softflow_buscar_casos e softflow_preparar_edicao). Versão e módulo exigem produto_id.",
+        "Busca até 15 opções (id e nome) de um catálogo usado na abertura e na edição de caso: produto, versao, modulo, projeto, pessoa, categoria, importancia, origem, status (do caso) ou status_analise (do report); os dois status servem para softflow_buscar_casos e softflow_preparar_edicao. Versão e módulo exigem produto_id.",
       inputSchema: {
         tipo: z.enum(TIPOS_OPCAO).describe("Catálogo a consultar"),
         busca: z.string().optional().describe("Parte do nome (sem acento, sem caixa)"),
@@ -141,6 +141,8 @@ export function criarServidorMcp(session: ConectorSession): McpServer {
               return filtrarPorBusca(await listarOrigens(auth), busca);
             case "status":
               return filtrarPorBusca(await listarStatus(auth), busca);
+            case "status_analise":
+              return filtrarPorBusca(await listarStatus(auth, "REPORT"), busca);
           }
         });
         if (!opcoes.length) {
@@ -316,7 +318,7 @@ export function criarServidorMcp(session: ConectorSession): McpServer {
     {
       title: "Preparar prévia de edição",
       description:
-        "Resolve e valida a edição de um caso que já existe e devolve a prévia \"de → para\" com um código. Não altera nada. Mande só os campos que mudam: campo ausente fica como está. descricao e informacoes_adicionais substituem o texto inteiro, então parta do texto atual (softflow_consultar_caso). Produto, flags, clientes, relações e anexos se editam na tela. Mostre a prévia à pessoa antes de gravar.",
+        "Resolve e valida a edição de um caso ou report que já existe e devolve a prévia \"de → para\" com um código. Não altera nada. Mande só os campos que mudam: campo ausente fica como está. descricao e informacoes_adicionais substituem o texto inteiro, então parta do texto atual (softflow_consultar_caso). Em report, versão, status, status_analise e dev seguem as regras da tela: o que muda junto sai na prévia com [automático]. Produto, flags, clientes, relações, anexos, data limite e report duplicado se editam na tela. Mostre a prévia à pessoa antes de gravar.",
       inputSchema: {
         registro: idSchema.describe("Número do caso"),
         resumo: z.string().optional().describe("Resumo (título) novo"),
@@ -333,6 +335,7 @@ export function criarServidorMcp(session: ConectorSession): McpServer {
         qa_id: idSchema.optional().describe("ID da pessoa de QA; \"0\" tira o QA"),
         relator_id: idSchema.optional().describe("ID do relator"),
         status: idSchema.optional().describe("Status do caso por nome (ex.: SUSPENSO) ou id"),
+        status_analise: idSchema.optional().describe("Só em report: status da análise por nome ou id (softflow_buscar_opcoes, tipo status_analise)"),
         anotacao: z.string().optional().describe("Anotação a gravar junto com a edição, se a pessoa quiser explicar o motivo"),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },

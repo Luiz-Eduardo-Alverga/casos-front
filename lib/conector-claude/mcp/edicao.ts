@@ -1,6 +1,19 @@
 import type { ConectorSession } from "@/lib/api-db/with-conector-permission";
 import { atualizarCaso } from "@/lib/casos/atualizar-caso";
+import {
+  analiseStatusComparavel,
+  aplicarEdicaoReport,
+  type EdicaoReportPedido,
+} from "@/lib/casos/edicao/aplicar-edicao-report";
+import {
+  CASO_STATUS_CONCLUIDO_ID,
+  CASO_STATUS_INCOMPLETO_ID,
+  nowSaoPauloToApiDateTime,
+  REPORT_STATUS_DUPLICADO_ID,
+  REPORT_STATUS_INCOMPLETO_ID,
+} from "@/lib/casos/edicao/report-analise";
 import { isCasoBloqueado } from "@/lib/casos/is-caso-bloqueado";
+import { buildReportUpdateFields } from "@/lib/casos/payload";
 import { PREVIA_TTL_MS } from "@/lib/conector-claude/config";
 import { gerarTokenAleatorio } from "@/lib/conector-claude/crypto";
 import { comTokenDaConexao } from "@/lib/conector-claude/legacy-token";
@@ -12,6 +25,7 @@ import {
   setPreviaCasoRegistro,
   setPreviaPayload,
 } from "@/lib/db/claude-conector";
+import { REPORT_DEV_631_DISPLAY_NAME, REPORT_DEV_631_ID } from "@/lib/report/apply-dev-631-form";
 import type { ProjetoMemoriaItem } from "@/interfaces/projeto-memoria";
 import type { UpdateCasoRequest } from "@/services/projeto-casos/update";
 import {
@@ -49,6 +63,7 @@ export interface PrepararEdicaoInput {
   qa_id?: string;
   relator_id?: string;
   status?: string;
+  status_analise?: string;
   anotacao?: string;
 }
 
@@ -67,6 +82,7 @@ const ROTULO = {
   qa: "QA atribuído",
   relator: "Relator",
   status: "Status",
+  status_analise: "Status da análise",
 } as const;
 type Campo = keyof typeof ROTULO;
 
@@ -77,6 +93,8 @@ interface Mudanca {
   para: string;
   deTexto: string;
   paraTexto: string;
+  /** Veio de regra de report, e não do pedido. */
+  automatico?: boolean;
 }
 
 /** Payload da prévia de edição, com o andamento da gravação (decisões #36 e #38). */
@@ -84,6 +102,8 @@ interface PayloadEdicao {
   registro: number;
   patch: UpdateCasoRequest;
   mudancas: Mudanca[];
+  /** Outros campos de report que as regras gravam junto, só para mostrar. */
+  automaticos?: string[];
   anotacao?: string;
   progresso: { editado?: boolean; anotado?: boolean };
 }
@@ -91,6 +111,9 @@ interface PayloadEdicao {
 const s = (v: unknown) => (v == null ? "" : String(v).trim());
 /** Id do legado: `0` é "ninguém". */
 const idOuVazio = (v: unknown) => (s(v) === "0" ? "" : s(v));
+
+const ehReport = (item: ProjetoMemoriaItem) =>
+  item.caso.caracteristicas?.tipo_abertura === "REPORT";
 
 /** Valor atual de cada campo editável, na forma usada para comparar antes e depois da prévia. */
 export function valoresAtuais(item: ProjetoMemoriaItem): Record<Campo, string> {
@@ -110,6 +133,7 @@ export function valoresAtuais(item: ProjetoMemoriaItem): Record<Campo, string> {
     qa: idOuVazio(caso.usuarios?.qa?.id),
     relator: idOuVazio(caso.usuarios?.relator?.id),
     status: s(caso.status?.status_id),
+    status_analise: ehReport(item) ? analiseStatusComparavel(item.report?.analise_status) : "",
   };
 }
 
@@ -144,6 +168,7 @@ async function resolverEdicao(
   cat: CatalogosCache,
   item: ProjetoMemoriaItem,
   input: PrepararEdicaoInput,
+  usuario: { id: string; nome: string },
 ) {
   const atual = valoresAtuais(item);
   const { caso, produto, projeto } = item;
@@ -151,6 +176,8 @@ async function resolverEdicao(
   const iguais: string[] = [];
   const pendencias: string[] = [];
   const patch: UpdateCasoRequest = {};
+  /** Campos que, em report, dependem uns dos outros; resolvidos juntos no fim. */
+  const pedido: EdicaoReportPedido = {};
 
   const mudar = (
     campo: Campo,
@@ -223,6 +250,7 @@ async function resolverEdicao(
         lista.find((x) => x.id === alvo) ??
         lista.find((x) => normalizar(x.nome) === normalizar(alvo));
       if (v) {
+        pedido.versao = v.nome;
         mudar("versao", v.nome, atual.versao || "(nenhuma)", v.nome, { VersaoProduto: v.nome });
       } else {
         pendencias.push(
@@ -296,43 +324,158 @@ async function resolverEdicao(
       );
       return;
     }
-    mudar(campo, id, de, comId(p.nome, id), { [chave]: Number(id) });
+    if (campo === "dev") pedido.dev = id;
+    else mudar(campo, id, de, comId(p.nome, id), { [chave]: Number(id) });
   };
   const usuarios = caso.usuarios;
   await pessoa("dev", input.dev_id, usuarios?.desenvolvimento?.nome, "AtribuidoPara");
   await pessoa("qa", input.qa_id, usuarios?.qa?.nome, "atribuido_qa");
   await pessoa("relator", input.relator_id, usuarios?.relator?.nome, "Relator");
 
-  if (input.status !== undefined) {
-    const alvo = s(input.status);
-    if (!alvo) vazio("status");
-    else {
-      const lista = await cat.status();
-      const st =
-        lista.find((x) => x.id === alvo) ??
-        lista.find((x) => normalizar(x.nome) === normalizar(alvo));
-      if (st) {
-        const nomeDe = lista.find((x) => x.id === atual.status)?.nome ?? caso.status?.descricao;
-        mudar("status", st.id, comId(nomeDe, atual.status), comId(st.nome, st.id), {
-          status: Number(st.id),
-        });
-      } else {
-        pendencias.push(`Status "${alvo}" não existe. Use softflow_buscar_opcoes com tipo "status".`);
-      }
+  // Status
+  const resolverStatus = async (
+    campo: "status" | "status_analise",
+    valor: string | undefined,
+    buscar: () => Promise<Opcao[]>,
+  ): Promise<string | undefined> => {
+    if (valor === undefined) return undefined;
+    const alvo = s(valor);
+    if (!alvo) {
+      vazio(campo);
+      return undefined;
+    }
+    const lista = await buscar();
+    const st =
+      lista.find((x) => x.id === alvo) ?? lista.find((x) => normalizar(x.nome) === normalizar(alvo));
+    if (!st) {
+      pendencias.push(
+        `${ROTULO[campo]} "${alvo}" não existe. Use softflow_buscar_opcoes com tipo "${campo}".`,
+      );
+    }
+    return st?.id;
+  };
+  const report = ehReport(item);
+  pedido.status = await resolverStatus("status", input.status, cat.status);
+  if (input.status_analise !== undefined && !report) {
+    pendencias.push(`${ROTULO.status_analise}: só existe em report, e o ${caso.id} é um caso.`);
+  } else {
+    const id = await resolverStatus("status_analise", input.status_analise, cat.statusAnalise);
+    if (id === REPORT_STATUS_DUPLICADO_ID && atual.status_analise !== id) {
+      pendencias.push(
+        `${ROTULO.status_analise}: marcar como Duplicado é só na tela, porque exige o caso relacionado: ${linkDoCaso(caso.id)}`,
+      );
+    } else pedido.analiseStatus = id === undefined ? undefined : analiseStatusComparavel(id);
+  }
+
+  // Dev e status: em report, as regras da tela podem mudar um por causa do outro (decisão #39).
+  const r = report ? aplicarEdicaoReport(item, pedido, usuario.id) : undefined;
+  const nomeDaPessoa = async (id: string) =>
+    (await cat.pessoas()).find((x) => x.id === id)?.nome ??
+    (id === REPORT_DEV_631_ID ? REPORT_DEV_631_DISPLAY_NAME : undefined);
+  const nomeDoStatus = (buscar: () => Promise<Opcao[]>) => async (id: string) =>
+    (await buscar()).find((x) => x.id === id)?.nome;
+
+  const fechar = async (
+    campo: "dev" | "status" | "status_analise",
+    pedidoId: string | undefined,
+    finalId: string | undefined,
+    nomeAtual: string | null | undefined,
+    nomeDe: (id: string) => Promise<string | undefined>,
+    noPatch: (id: string) => UpdateCasoRequest,
+  ) => {
+    const final = finalId ?? pedidoId;
+    if (final === undefined) return;
+    if (pedidoId !== undefined && pedidoId !== final) {
+      pendencias.push(
+        `${ROTULO[campo]}: as regras de report levariam para ${comId(await nomeDe(final), final)}, e não para o valor pedido. Peça os campos separados ou ajuste o pedido.`,
+      );
+      return;
+    }
+    if (final === atual[campo]) {
+      if (pedidoId !== undefined) iguais.push(ROTULO[campo]);
+      return;
+    }
+    const deNome = atual[campo] ? ((await nomeDe(atual[campo])) ?? nomeAtual) : "";
+    mudancas.push({
+      campo,
+      de: atual[campo],
+      para: final,
+      deTexto: comId(deNome, atual[campo]),
+      paraTexto: comId(await nomeDe(final), final),
+      ...(pedidoId === undefined ? { automatico: true } : {}),
+    });
+    Object.assign(patch, noPatch(final));
+  };
+  await fechar("dev", pedido.dev, r && idOuVazio(r.dev), usuarios?.desenvolvimento?.nome, nomeDaPessoa, (id) => ({
+    AtribuidoPara: Number(id),
+  }));
+  await fechar("status", pedido.status, r?.status, caso.status?.descricao, nomeDoStatus(cat.status), (id) => ({
+    status: Number(id),
+  }));
+  await fechar(
+    "status_analise",
+    pedido.analiseStatus,
+    r?.analiseStatus,
+    undefined,
+    nomeDoStatus(cat.statusAnalise),
+    () => ({}),
+  );
+
+  const automaticos: string[] = [];
+  if (r?.reportFields) {
+    Object.assign(patch, buildReportUpdateFields(r.reportFields));
+    const { analiseDataConclusao } = r.reportFields;
+    const conclusaoAtual = s(item.report?.analise_data_conclusao);
+    if (analiseDataConclusao) {
+      automaticos.push(`- Conclusão da análise: ${conclusaoAtual || "(nenhuma)"} → data e hora da gravação`);
+    } else if (analiseDataConclusao === null && conclusaoAtual) {
+      automaticos.push(`- Conclusão da análise: ${conclusaoAtual} → (nenhuma)`);
+    }
+    const responsavel = idOuVazio(item.report?.report_analise_usuario_id);
+    if (responsavel !== usuario.id) {
+      automaticos.push(
+        `- Responsável pela análise: ${comId(item.report?.analise_usuario_nome, responsavel)} → ${comId(usuario.nome, usuario.id)}`,
+      );
     }
   }
 
-  return { patch, mudancas, iguais, pendencias };
+  return { patch, mudancas, automaticos, iguais, pendencias };
 }
+
+const AUTOMATICO = "[automático]";
 
 const ehTextoLongo = (campo: Campo) => campo === "descricao" || campo === "informacoes_adicionais";
 
 const linhaDeMudanca = (m: Mudanca) =>
-  `- ${ROTULO[m.campo]}: ${m.deTexto || "(vazio)"} → ${m.paraTexto}`;
+  `- ${ROTULO[m.campo]}: ${m.deTexto || "(vazio)"} → ${m.paraTexto}${m.automatico ? ` ${AUTOMATICO}` : ""}`;
+
+/** Avisos da prévia de report: efeitos que a pessoa precisa saber antes de confirmar. */
+function avisosDeReport(item: ProjetoMemoriaItem, mudancas: Mudanca[], anotacao: string): string[] {
+  if (!ehReport(item)) return [];
+  const vaiPara = (id: number) =>
+    mudancas.some((m) => m.campo === "status" && m.para === String(id));
+  const avisos: string[] = [];
+  if (vaiPara(CASO_STATUS_CONCLUIDO_ID)) {
+    avisos.push(
+      "Ao gravar, o relator e o responsável pelo feedback recebem uma mensagem no Discord avisando da conclusão.",
+    );
+  }
+  if (
+    vaiPara(CASO_STATUS_INCOMPLETO_ID) ||
+    mudancas.some((m) => m.campo === "status_analise" && m.para === REPORT_STATUS_INCOMPLETO_ID)
+  ) {
+    if (!anotacao) avisos.push("Sem anotação explicando o que falta.");
+    avisos.push("Abrir a ocorrência para os clientes é na tela do report.");
+  }
+  return avisos;
+}
 
 /** Uma linha "de → para" por campo; textos longos vêm inteiros, com as linhas que saem. */
-function textoDasMudancas(mudancas: Mudanca[]): string[] {
-  const linhas = mudancas.filter((m) => !ehTextoLongo(m.campo)).map(linhaDeMudanca);
+function textoDasMudancas(mudancas: Mudanca[], automaticos: string[]): string[] {
+  const linhas = [
+    ...mudancas.filter((m) => !ehTextoLongo(m.campo)).map(linhaDeMudanca),
+    ...automaticos.map((l) => `${l} ${AUTOMATICO}`),
+  ];
   for (const m of mudancas.filter((x) => ehTextoLongo(x.campo))) {
     const rotulo = ROTULO[m.campo];
     if (linhas.length) linhas.push("");
@@ -377,17 +520,15 @@ export async function prepararEdicao(
       texto: `O caso ${id} está bloqueado e não pode ser editado (aceita anotação). Link: ${link}`,
     };
   }
-  if (item.caso.caracteristicas?.tipo_abertura === "REPORT") {
-    return {
-      erro: true,
-      texto: `O ${id} é um report, e a edição de reports ainda é só na tela. Link: ${link}`,
-    };
-  }
 
-  const { patch, mudancas, iguais, pendencias } = await comTokenDaConexao(
+  const { legacyUserId, nome } = session.appUser;
+  const { patch, mudancas, automaticos, iguais, pendencias } = await comTokenDaConexao(
     session.conexao,
     (auth) =>
-      resolverEdicao(criarCatalogosCache(auth, session.appUser.legacyUserId), item, input),
+      resolverEdicao(criarCatalogosCache(auth, legacyUserId), item, input, {
+        id: String(legacyUserId),
+        nome,
+      }),
   );
   const resumo = valoresAtuais(item).resumo || "(sem resumo)";
   const jaEstava = iguais.length ? ["", `Já estava assim: ${iguais.join(", ")}.`] : [];
@@ -417,6 +558,7 @@ export async function prepararEdicao(
     registro: Number(id),
     patch,
     mudancas,
+    ...(automaticos.length ? { automaticos } : {}),
     ...(anotacao ? { anotacao } : {}),
     progresso: {},
   };
@@ -429,6 +571,7 @@ export async function prepararEdicao(
     expiraEm: new Date(Date.now() + PREVIA_TTL_MS),
   });
 
+  const avisos = avisosDeReport(item, mudancas, anotacao);
   const proximoPasso = [
     "",
     `Mostre esta prévia à pessoa e, só depois de ela confirmar, chame softflow_editar_caso com codigo_previa "${codigo}". Para ajustar algo, gere uma prévia nova.`,
@@ -439,9 +582,10 @@ export async function prepararEdicao(
       `Prévia da edição do caso ${id} (código ${codigo}, vale 15 minutos). Nada foi alterado ainda.`,
       `${resumo} · ${link}`,
       "",
-      ...textoDasMudancas(mudancas),
+      ...textoDasMudancas(mudancas, automaticos),
       ...jaEstava,
       ...(anotacao ? ["", "Anotação que será adicionada:", anotacao] : []),
+      ...(avisos.length ? ["", "Avisos:", ...avisos.map((a) => `- ${a}`)] : []),
       ...(falta.length ? falta : proximoPasso),
     ].join("\n"),
   };
@@ -457,6 +601,7 @@ function textoGravado(p: PayloadEdicao, repetida: boolean): string {
         ? `- ${ROTULO[m.campo]}: texto ${m.para ? "substituído" : "removido"}`
         : linhaDeMudanca(m),
     ),
+    ...(p.automaticos ?? []).map((l) => `${l} ${AUTOMATICO}`),
     ...(p.anotacao ? ["Anotação adicionada."] : []),
     `Link: ${linkDoCaso(p.registro)}`,
   ].join("\n");
@@ -464,6 +609,12 @@ function textoGravado(p: PayloadEdicao, repetida: boolean): string {
 
 /** Valor atual de um campo que mudou depois da prévia; textos longos cortados. */
 const valorCurto = (v: string) => (v.length > 200 ? `${v.slice(0, 200)}…` : v) || "(vazio)";
+
+/** A conclusão da análise é a hora da gravação, e não a da prévia. */
+const patchDaGravacao = (patch: UpdateCasoRequest): UpdateCasoRequest =>
+  patch.report_analise_data_conclusao
+    ? { ...patch, report_analise_data_conclusao: nowSaoPauloToApiDateTime() }
+    : patch;
 
 /**
  * `softflow_editar_caso`: grava a prévia (decisão #36). Recusa se um campo que vai mudar não tem
@@ -550,7 +701,7 @@ export async function editarCaso(
           };
         }
         const r = await comTokenDaConexao(session.conexao, (auth) =>
-          atualizarCaso(auth, id, p.patch, { ultimaAnotacao: p.anotacao }),
+          atualizarCaso(auth, id, patchDaGravacao(p.patch), { ultimaAnotacao: p.anotacao }),
         );
         const corpo = r.data as { success?: boolean; message?: string } | null;
         if (corpo?.success === false) {

@@ -28,6 +28,7 @@ export const TIPOS_OPCAO = [
   "importancia",
   "origem",
   "status",
+  "status_analise",
 ] as const;
 
 export type TipoOpcao = (typeof TIPOS_OPCAO)[number];

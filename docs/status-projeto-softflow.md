@@ -242,9 +242,9 @@ planejado"** (ou com a seção "Próxima mudança planejada") e aparece aqui.
 - **Conector do Claude: editar caso e anotar** (planejado em 2026-12-16). Editar textos, planejamento,
   pessoas e status de casos e reports, com prévia "de → para", e escrever anotação pelo chat.
   Especificação em [`conector-claude/`](conector-claude/README.md), seção "Próxima mudança planejada";
-  decisões #34 a #41. Andamento: Partes 1 a 3 prontas na `dev` (a Parte 3 traz
-  `softflow_preparar_edicao`, `softflow_editar_caso` e `softflow_anotar_caso`, com edição só de casos
-  comuns); faltam a edição de reports (Parte 4) e telas e documentação (Parte 5).
+  decisões #34 a #41. Andamento: Partes 1 a 4 prontas na `dev`
+  (`softflow_preparar_edicao`, `softflow_editar_caso` e `softflow_anotar_caso`, para casos e reports);
+  faltam telas e documentação (Parte 5).
 - **Avisos: rascunhos e avisos enviados**: o botão "Salvar rascunho" ficou fora do envio de
   avisos até existir uma tela para ver e retomar rascunhos e enviados (decisão #13 de
   [`avisos/`](avisos/decisoes.md)).

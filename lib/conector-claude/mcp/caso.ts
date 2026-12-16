@@ -104,6 +104,7 @@ export function criarCatalogosCache(auth: AuthorizationHeader, usuarioId: number
     categorias: () => m("categorias", () => listarCategorias(auth)),
     origens: () => m("origens", () => listarOrigens(auth)),
     status: () => m("status", () => listarStatus(auth)),
+    statusAnalise: () => m("statusAnalise", () => listarStatus(auth, "REPORT")),
     importancias: () => m("importancias", () => listarImportancias(auth)),
     versoes: (produtoId: string) => m(`versoes:${produtoId}`, () => listarVersoes(auth, produtoId)),
     modulos: (produtoId: string) => m(`modulos:${produtoId}`, () => listarModulos(auth, produtoId)),

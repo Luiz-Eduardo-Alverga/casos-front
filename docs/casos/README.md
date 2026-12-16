@@ -211,14 +211,15 @@ Para não quebrar imports existentes, as pastas antigas permanecem como **re-exp
 **Regras da edição fora da tela** (`lib/`, compartilhadas com o conector do Claude): em
 `lib/casos/edicao/` ficam `compute-caso-edit-sync.ts` (o que o formulário ajusta ao mudar um campo),
 `compute-caso-edit-save.ts` (o que vai no PATCH), `edit-snapshot.ts` e `report-analise.ts` (ids e
-equivalências de status de report). `edicao/save/*` e `edicao/report-analise-modal/utils.ts` só
+equivalências de status de report). `aplicar-edicao-report.ts` roda as duas sem formulário, para o
+conector. `edicao/save/*` e `edicao/report-analise-modal/utils.ts` só
 reexportam (decisão #4). No servidor, `lib/casos/atualizar-caso.ts` (PATCH + DM de report concluído) e
 `lib/casos/criar-anotacao.ts` são chamados pelas rotas `/api/projeto-casos/[id]` e
 `/api/projeto-casos-anotacoes`.
 
 ### 4.4. Compartilhado (`shared/`)
 
-- `payload.ts` — `buildCasoCreatePayload`, `buildCasoUpdatePayload`, helpers de versão.
+- `payload.ts` — `buildCasoCreatePayload`, `buildCasoUpdatePayload`, `buildReportUpdateFields` (campos `report_*`, também usado pelo conector do Claude), helpers de versão.
 - `create-form-header.tsx` — header reutilizado em cadastro e report.
 - `assistant-modal.tsx` — modal do assistente de IA.
 
