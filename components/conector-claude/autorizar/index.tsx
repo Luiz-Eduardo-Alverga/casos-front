@@ -140,7 +140,11 @@ function AutorizarPedido({
         </button>
       </div>
 
-      <PermissoesLista podeAbrirCaso={pessoa.podeAbrirCaso} />
+      <PermissoesLista
+        podeAbrirCaso={pessoa.podeAbrirCaso}
+        podeEditarCaso={pessoa.podeEditarCaso}
+        podeAnotar={pessoa.podeAnotar}
+      />
 
       <div className="flex flex-col gap-2">
         <Label

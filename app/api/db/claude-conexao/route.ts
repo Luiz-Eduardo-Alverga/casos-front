@@ -36,6 +36,8 @@ export async function GET() {
         conectado: conexoes.length > 0,
         conexoes,
         podeAbrirCaso: permissions.includes("create-case"),
+        podeEditarCaso: permissions.includes("edit-case"),
+        podeAnotar: permissions.includes("list-case"),
         enderecoConector: getMcpResourceUrl(),
         brainiac: getBrainiacConector(),
       });

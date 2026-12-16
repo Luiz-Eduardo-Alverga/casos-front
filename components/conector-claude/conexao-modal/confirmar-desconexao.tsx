@@ -41,8 +41,8 @@ export function ConfirmarDesconexao({
           Desconectar o {nome}?
         </DialogTitle>
         <p className="text-sm text-text-secondary">
-          O {nome} não vai mais abrir nem consultar casos em seu nome até você
-          conectar de novo.
+          O {nome} não vai mais abrir, editar, anotar nem consultar casos em seu
+          nome até você conectar de novo.
         </p>
       </div>
       <div className="flex justify-end gap-2">

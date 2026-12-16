@@ -49,26 +49,36 @@ coberto.
   Conferido com eslint, build e na tela com a API de dev, pela listagem e pela edição: a data continuou
   a mesma. Falta publicar.
 
-- **Conector do Claude: contexto do Brainiac** (2026-11-25, na `dev`). As instruções do servidor MCP
+- **Conector do Claude: editar caso e anotar** (2026-12-16, na `dev`). `softflow_preparar_edicao` e
+  `softflow_editar_caso` mudam textos, planejamento, pessoas e status de casos e reports, com prévia
+  "de → para", recusa se alguém mudou o campo depois da prévia e, em report, as mesmas regras da tela.
+  `softflow_anotar_caso` grava a anotação direto. A autorização e o modal mostram as permissões novas.
+  Conferido com a API simulada, na API de dev e no navegador. Sem migração. Falta publicar avisando a
+  squad (quem já está conectado ganha a edição sem reconectar, decisão #41), testar com uma conexão
+  real no Claude, concluir um report pelo conector (DM) e ajustar o passo 7 da skill `xp-planejar` no
+  Brainiac. Ver [`conector-claude/`](conector-claude/README.md).
+
+- **Conector do Claude: contexto do Brainiac** (2026-11-25, publicado em 2026-12-01). As instruções do servidor MCP
   e o `softflow_eu` apontam a skill `xp-planejar` do catálogo do Brainiac. O modal "Conexão com o
   Claude" ficou em duas colunas, com a recomendação do Brainiac (endereço e Client ID por
   `BRAINIAC_MCP_URL` e `BRAINIAC_OAUTH_CLIENT_ID`). A autorização e o modal ganharam o logo oficial
   do Claude e o ícone do Softflow. Conferido com o build, o cliente MCP do SDK e o navegador
-  (estados, sem variáveis, 390px). Falta pôr as duas variáveis no `.env` da VPS, publicar e testar
+  (estados, sem variáveis, 390px). Falta confirmar as duas variáveis no `.env` da VPS e testar
   no Claude de verdade (depende de a `xp-planejar` estar publicada no Brainiac). Ver
   [`conector-claude/`](conector-claude/README.md).
 
-- **Conector do Claude: consulta completa do caso e Claude Code** (2026-11-25, na `dev`).
+- **Conector do Claude: consulta completa do caso e Claude Code** (2026-11-25, publicado em 2026-12-01).
   `softflow_consultar_caso` traz descrição e demais textos, anotações (30 mais recentes), clientes,
   relações e anexos com link de 5 min (parâmetro `secoes`). O login aceita o Claude Code (retorno
   loopback `http://localhost|127.0.0.1:<porta>/callback`). Cada pessoa tem uma conexão por tipo de
   cliente (migração `0012`, já aplicada no banco do `.env`). O modal ganhou o seletor Claude/Claude
   Code e uma linha por conexão, cada uma com o próprio Desconectar. Conferido com dados reais,
   regras de retorno, DCR, a tela e o modal (estados e 390px). Falta o ponta a ponta no Claude Code
-  sem derrubar a conexão do app, a consulta com conexão real num caso com relação e publicar. Ver
+  sem derrubar a conexão do app, e a consulta com conexão real num caso com relação. Ver
   [`conector-claude/`](conector-claude/README.md).
 
-- **Conector do Claude: casos em lote, busca de casos e agenda do dev** (2026-11-25, na `dev`).
+- **Conector do Claude: casos em lote, busca de casos e agenda do dev** (2026-11-25, publicado em
+  2026-12-01).
   `softflow_preparar_casos`/`softflow_abrir_casos` abrem as partes de uma funcionalidade como filhas
   de um caso pai (novo ou existente), com `PARTE n/N` no título, relações nos dois sentidos e
   retomada se parar no meio. `softflow_buscar_casos` usa os filtros da tela de Casos (20 por página,
@@ -76,7 +86,7 @@ coberto.
   que fazer agora na sprint atual, como o Painel; a de outra pessoa exige `audit-all-users`
   (decisão #33). Migração `0013` aplicada no banco do `.env`. Conferido na API de dev (lote de 3 com
   falha e retomada, casos de teste apagados quando a base foi restaurada). Falta testar com uma conexão real no
-  Claude, aplicar a `0013` na produção se o banco for outro, publicar e ajustar o passo 7 da skill
+  Claude e ajustar o passo 7 da skill
   `xp-planejar` no Brainiac. Ver [`conector-claude/`](conector-claude/README.md).
 
 - **Padrão único de gatilho de select/combobox** (2026-11-19, revisto em 2026-11-26, na `dev`). Revisão:
@@ -239,12 +249,6 @@ usuário):
 Especificação aprovada e ainda não implementada fica em `docs/<slug>/README.md` com **"Estado:
 planejado"** (ou com a seção "Próxima mudança planejada") e aparece aqui.
 
-- **Conector do Claude: editar caso e anotar** (planejado em 2026-12-16). Editar textos, planejamento,
-  pessoas e status de casos e reports, com prévia "de → para", e escrever anotação pelo chat.
-  Especificação em [`conector-claude/`](conector-claude/README.md), seção "Próxima mudança planejada";
-  decisões #34 a #41. Andamento: Partes 1 a 4 prontas na `dev`
-  (`softflow_preparar_edicao`, `softflow_editar_caso` e `softflow_anotar_caso`, para casos e reports);
-  faltam telas e documentação (Parte 5).
 - **Avisos: rascunhos e avisos enviados**: o botão "Salvar rascunho" ficou fora do envio de
   avisos até existir uma tela para ver e retomar rascunhos e enviados (decisão #13 de
   [`avisos/`](avisos/decisoes.md)).

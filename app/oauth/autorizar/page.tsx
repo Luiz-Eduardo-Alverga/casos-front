@@ -64,6 +64,8 @@ async function resolverEstado(
         email: appUser.email,
         setor: appUser.setor,
         podeAbrirCaso: permissions.includes("create-case"),
+        podeEditarCaso: permissions.includes("edit-case"),
+        podeAnotar: permissions.includes("list-case"),
       },
     };
   } catch (error) {
