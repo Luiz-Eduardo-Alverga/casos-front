@@ -139,7 +139,7 @@ export function computeCasoEditSave({
       return {
         statusCasoFinal,
         devAtribuido: "631",
-        reportFields: { dataLimite: null },
+        reportFields: undefined,
       };
     }
     return { statusCasoFinal, devAtribuido, reportFields: undefined };
@@ -148,12 +148,6 @@ export function computeCasoEditSave({
   const statusReportAprovado =
     statusReportFinal !== "21" && statusReportFinal !== "0";
   const analiseDataConclusao = buildAnaliseConclusaoByStatus(statusReportFinal);
-
-  const deveLimparDataLimite =
-    forceDev631PorReport21 ||
-    forceDev631PorCaso8 ||
-    statusReportFinal === "21" ||
-    statusCasoFinal === 8;
 
   return {
     statusCasoFinal,

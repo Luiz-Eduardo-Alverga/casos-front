@@ -1224,7 +1224,7 @@ tabela da especificação bate, com uma exceção, descrita abaixo. Decidido pel
   texto vazio (decisão #9 de [`casos/`](../casos/decisoes.md)), e o `PATCH` pode fazer o mesmo.
 
 - [x] Fase 0 (2026-12-16)
-- [ ] Parte 1: data limite não é limpa ao marcar Requisito Incompleto (`(reports)`)
+- [x] Parte 1: data limite não é limpa ao marcar Requisito Incompleto (`(reports)`) (2026-12-16). `use-report-acoes.tsx`, `compute-caso-edit-save.ts` e `caso-resumo-status-actions.tsx`. Conferido com eslint, build e a simulação dos 7 estados (nenhum resultado traz mais `dataLimite`; o dev 631 continua). Falta conferir na tela, pela listagem e pela edição (critério 10)
 - [ ] Parte 2: base compartilhada (`atualizar-caso.ts`, `criar-anotacao.ts`, `lib/casos/edicao/`)
 - [ ] Parte 3: anotação e edição de caso (as três ferramentas, instruções e `softflow_eu`)
 - [ ] Parte 4: reports no conector (`status_analise` e as regras da tabela)

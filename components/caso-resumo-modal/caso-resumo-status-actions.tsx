@@ -97,15 +97,12 @@ export function CasoResumoStatusActions({
     const analiseDataConclusao = buildAnaliseConclusaoByStatus(reportStatus);
     const deveForcarDev631 = reportStatus === "21" || status === 8;
 
-    const deveLimparDataLimite = reportStatus === "21" || status === 8;
-
     return {
       status,
       ...(deveForcarDev631 ? { AtribuidoPara: 631 } : {}),
       report_analise_aprovado: true,
       report_analise_status: reportStatus,
       report_analise_data_conclusao: analiseDataConclusao,
-      ...(deveLimparDataLimite ? { report_data_limite: null } : {}),
     };
   };
 

@@ -43,6 +43,12 @@ coberto.
 
 ## 🟡 Implementado, ainda não testado de ponta a ponta
 
+- **Reports: Requisito Incompleto não limpa mais a data limite** (2026-12-16, na `dev`). Vale para a
+  listagem e a edição (decisão #1 de [`reports/`](reports/decisoes.md)). O report incompleto passa a
+  contar prazo na listagem e pode aparecer em "Vencidos"; os que já perderam a data continuam sem ela.
+  Conferido com eslint, build e a simulação das regras de edição. Falta marcar um report na tela e
+  confirmar que o legado mantém a data.
+
 - **Conector do Claude: contexto do Brainiac** (2026-11-25, na `dev`). As instruções do servidor MCP
   e o `softflow_eu` apontam a skill `xp-planejar` do catálogo do Brainiac. O modal "Conexão com o
   Claude" ficou em duas colunas, com a recomendação do Brainiac (endereço e Client ID por
@@ -188,10 +194,6 @@ coberto.
   2026/09: a lista passou a trazer os registros do mês.
 
 ## ❌ Pendências conhecidas, ainda não endereçadas
-
-- **Reports: marcar Requisito Incompleto pela listagem limpa a data limite** (visto em 2026-12-16). Não
-  deve limpar (decisão #1 de [`reports/`](reports/decisoes.md)). Correção especificada na Parte 1 da
-  próxima mudança do [`conector-claude/`](conector-claude/README.md).
 
 - **DM do Discord não sai: token do bot inválido** (achado em 2026-11-19). O Discord recusa o
   `DISCORD_BOT_TOKEN` (`TokenInvalid`) no `.env` local e, segundo o usuário, a DM também não chega

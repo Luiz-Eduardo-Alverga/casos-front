@@ -42,6 +42,8 @@ components/reports-form/   peças do formulário de abertura
   versões.
 - Ações mudam o status do caso: aprovar (20/22), incompleto (21), suspender (23). Os ids ficam em
   constantes (`CASO_STATUS_*_ID`).
+- Marcar incompleto mantém a data limite (decisão #1), então o report continua contando prazo nos
+  filtros. Só "Concluir requisito pendente" (`report-edit-rodape-acoes.tsx`) calcula um prazo novo.
 
 ## O que é reaproveitável
 
