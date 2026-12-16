@@ -131,7 +131,7 @@ Integrações laterais (não são telas, mas fazem parte da experiência):
   relações e anexos) para o dev implementar, e o Claude Code conecta (retorno loopback), com uma
   conexão por tipo de cliente; abrir vários casos de uma vez como partes filhas de
   um caso pai (`PARTE n/N` no título), buscar casos com os filtros da tela de Casos e ver a agenda
-  do dev na sprint atual. Na `dev` (2026-12-16): editar caso e report, com prévia "de → para" e as
+  do dev na sprint atual. Desde 2026-12-16: editar caso e report, com prévia "de → para" e as
   regras da tela, e escrever anotação; aceitar também ChatGPT e
   Codex, com as quatro conexões no sheet "Assistentes de IA" (login real ainda não testado). Ver
   [`conector-claude/`](conector-claude/README.md).

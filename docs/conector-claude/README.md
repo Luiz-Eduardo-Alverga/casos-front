@@ -9,12 +9,13 @@
 > Publicados na `master` em 2026-12-01: contexto do Brainiac (decisões #16 a #21), consulta completa do
 > caso + Claude Code (decisões #22 a #26) e casos em lote, busca e agenda do dev (decisões #27 a #33).
 >
-> **Na `dev`, ainda não publicado** (2026-12-16): editar caso e report e escrever anotação (decisões
-> #34 a #41). Sem migração e sem variável nova. Ao publicar, **avisar a squad**: quem já está conectado
-> ganha a edição sem reconectar (decisão #41). Ver "Testes feitos e pendências".
+> **Publicado na `master` em 2026-12-16 (PR #9):** editar caso e report e escrever anotação (decisões
+> #34 a #41). Sem migração e sem variável nova. **Avisar a squad**: quem já estava conectado ganhou a
+> edição sem reconectar (decisão #41). Ver "Testes feitos e pendências".
 >
-> **Também na `dev`, ainda não publicado** (2026-12-16): ChatGPT e Codex e o sheet "Assistentes de IA"
-> (decisões #42 a #48). Sem migração e sem variável nova. Publicar as duas partes juntas. O login de ponta
+> **Publicado na `master` em 2026-12-16 (merge `c954422`):** ChatGPT e Codex e o sheet "Assistentes de IA"
+> (decisões #42 a #48). Sem migração e sem variável nova. **Na `dev`, falta publicar:** o símbolo da OpenAI no
+> ChatGPT e no Codex (decisão #49). O login de ponta
 > a ponta no ChatGPT e no Codex **ainda não foi testado**: ver "Testes feitos e pendências".
 >
 > Onde este documento diz "o Claude", vale para os quatro clientes, salvo quando o texto cita um deles.
@@ -195,7 +196,7 @@ A API Soft Flow não mudou.
 | `lib/validators/db/claude-conector.ts` | Zod do DCR, do pedido/autorização e do token endpoint |
 | `components/conector-claude/autorizar/` | Tela de autorização (layout, permissões, senha, erro, sem sessão) |
 | `components/conector-claude/assistentes-ia/` | Sheet "Assistentes de IA": `index.tsx` (cabeçalho, carregando, erro), `secao-softflow.tsx` (uma linha por cliente), `instrucoes-softflow.tsx` (passos de cada cliente), `secao-brainiac.tsx`, `confirmar-desconexao.tsx` (janela própria), `botao-como-conectar.tsx`, `endereco-copiavel.tsx`, `passos-numerados.tsx`, `cabecalho-secao.tsx`, `utils.ts` (`CLIENTES`) e `conexao-pill.tsx` (também no menu) |
-| `components/conector-claude/logo-cliente.tsx` | Logo por tipo (decisão #20), no sheet e na autorização. `public/images/claude.svg` é o `ClaudeIcon-Rounded.svg` do press kit oficial da Anthropic (anthropic.com/news → "Download press kit"), sem alteração. ChatGPT e Codex mostram a inicial num quadro neutro até haver arquivo oficial da OpenAI |
+| `components/conector-claude/logo-cliente.tsx` | Logo por tipo (decisão #20), no sheet e na autorização. `public/images/claude.svg` é o `ClaudeIcon-Rounded.svg` do press kit oficial da Anthropic (anthropic.com/news → "Download press kit"), sem alteração. `openai-blossom-black.svg` e `-white.svg` são o símbolo oficial do `OpenAI-logos.zip` (openai.com/brand), sem alteração, um por tema, para ChatGPT e Codex (decisão #49) |
 | `services/conector-claude/`, `hooks/conector-claude/`, `hooks/claude-conexao/` | Front da autorização e da conexão |
 
 ### Tabelas (migrações `0011_conector_claude`, `0012_conector_claude_tipo_cliente` e `0013_conector_claude_previa_tipo`)
@@ -330,7 +331,6 @@ anotação.
   `resolverTipoCliente` (`config.ts`), a linha em `CLIENTES` (`assistentes-ia/utils.ts`), os passos em
   `INSTRUCOES` (`instrucoes-softflow.tsx`) e o logo em `logo-cliente.tsx`. Sem migração. Se o registro for
   recusado, o log diz o que o cliente pediu.
-- **Logo oficial da OpenAI:** arquivo em `public/images/` e duas linhas em `LOGO` (`logo-cliente.tsx`).
 - **Campo novo na edição**: `ROTULO`, `valoresAtuais`, `PrepararEdicaoInput` e `resolverEdicao` em
   `edicao.ts`, e o `inputSchema` em `servidor.ts`. Se for de report e depender de outro campo, a regra
   entra em `lib/casos/edicao/`, usada também pela tela, nunca no conector.
@@ -396,15 +396,16 @@ Pendente:
 - **ChatGPT e Codex** (2026-12-16), conferido na `dev`: endereços e tipos (12 aceitos, 24 recusados), linha de
   origem, metadados e recusas do registro; sheet sem conexão, com uma, duas e quatro, erro, carregando,
   perfis sem permissão, desconectar, tema escuro e 390 px, com os dados trocados só no navegador; autorização
-  com ChatGPT, Codex e Claude Code por uma rota temporária, já removida, e o erro na rota real. **Falta**, e só
-  dá para fazer **depois de publicar**: (a) ChatGPT de ponta a ponta: conectar, consultar, preparar e abrir
+  com ChatGPT, Codex e Claude Code por uma rota temporária, já removida, e o erro na rota real. Publicado em
+  2026-12-16 e conferido no domínio público: metadados com o emissor, `401` do `/api/mcp`, registro com
+  endereço desconhecido recusado e a tela de erro da autorização. **Falta**, agora em produção: (a) ChatGPT de ponta a ponta: conectar, consultar, preparar e abrir
   (critério 1), o que também mostra se o plano da squad grava (decisão #46) e os nomes do menu (decisão #48). A
   OpenAI não documenta o que o ChatGPT manda no registro; se for recusado, procurar "Registro recusado" no
   log; (b) Codex pela CLI e pela extensão (critério 2); o registro só foi conferido no código-fonte dele;
   (c) as quatro conexões da mesma pessoa ao mesmo tempo (critério 3) e a linha de origem em casos reais
   (critério 4); (d) **reconectar o Claude e o Claude Code e deixar o acesso renovar**, porque os metadados
   passaram a anunciar o emissor (critério 5); (e) perguntar à Squad IA se o Brainiac aceita ChatGPT e Codex
-  (decisão #47); (f) logos oficiais da OpenAI.
+  (decisão #47).
 - `npm run lint` não roda no Next 16 (`next lint` foi removido; o script trata `lint` como pasta).
   Por enquanto, rodar `npx eslint <arquivos>`.
 - O aviso "Claude desconectado" foi corrigido (`mutateAsync`) depois do teste e não foi reconferido.

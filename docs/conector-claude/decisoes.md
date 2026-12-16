@@ -290,3 +290,11 @@ Claude, 2026-11-19, com protótipo em [`prototipo/`](prototipo/).
     plugin → instalar), não os do protótipo, e são conferidos no ChatGPT real antes de divulgar.** Ajusta o
     texto do protótipo aprovado na decisão #45. **Por quê:** é a fonte mais recente, e ela não fala mais em
     ligar o Developer mode nas configurações. Escolha do usuário em 2026-12-16 (opção A da P7).
+
+49. **ChatGPT e Codex usam o mesmo símbolo oficial da OpenAI (a "flor"), sem alteração, no lugar da letra "C".**
+    Completa a decisão #20. Vem do `OpenAI-logos.zip` de [openai.com/brand](https://openai.com/brand/), em preto
+    no tema claro e em branco no escuro, com a margem que o arquivo traz. **Por quê:** pedido do usuário
+    (2026-12-16) para reconhecer os clientes de cara. O logo de cada produto é a flor com o nome escrito e não
+    pode ser cortado: no quadro pequeno ficaria ilegível, e o nome já está ao lado. Ponto de atenção aceito pelo
+    usuário: as regras permitem o logo para se referir a serviço da OpenAI, mas pedem permissão à parte para
+    usá-lo ao divulgar plugins. Fica só nas telas de conexão, nunca em material de divulgação.
