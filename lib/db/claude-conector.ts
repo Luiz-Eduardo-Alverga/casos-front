@@ -205,7 +205,7 @@ export const PREVIA_ABRINDO = -1;
 export async function insertPrevia(input: {
   id: string;
   conexaoId: string;
-  tipo?: "caso" | "lote";
+  tipo?: "caso" | "lote" | "edicao";
   payload: Record<string, unknown>;
   resumo: Record<string, unknown>;
   expiraEm: Date;
@@ -253,7 +253,7 @@ export async function setPreviaCasoRegistro(
     .where(eq(claudePreviasCaso.id, id));
 }
 
-/** Grava o andamento de um lote (números abertos e relações criadas) no `payload` da prévia. */
+/** Grava no `payload` da prévia o andamento de um lote ou de uma edição com anotação. */
 export async function setPreviaPayload(
   id: string,
   payload: Record<string, unknown>,

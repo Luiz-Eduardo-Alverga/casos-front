@@ -155,22 +155,31 @@ export function buildCasoUpdatePayload({
   };
 
   if (isReport && reportFields) {
-    if (reportFields.aprovado !== undefined) {
-      payload.report_analise_aprovado = reportFields.aprovado;
-    }
-    if (reportFields.reportAnaliseUsuarioId !== undefined) {
-      payload.report_analise_usuario_id = reportFields.reportAnaliseUsuarioId;
-    }
-    if (reportFields.analiseStatus !== undefined) {
-      payload.report_analise_status = reportFields.analiseStatus;
-    }
-    if (reportFields.analiseDataConclusao !== undefined) {
-      payload.report_analise_data_conclusao = reportFields.analiseDataConclusao;
-    }
-    if (reportFields.dataLimite !== undefined) {
-      payload.report_data_limite = reportFields.dataLimite;
-    }
+    Object.assign(payload, buildReportUpdateFields(reportFields));
   }
 
+  return payload;
+}
+
+/** Campos `report_*` do PATCH; só entram os definidos. Usado pela tela e pelo conector do Claude. */
+export function buildReportUpdateFields(
+  reportFields: CasoUpdateReportFields,
+): UpdateCasoRequest {
+  const payload: UpdateCasoRequest = {};
+  if (reportFields.aprovado !== undefined) {
+    payload.report_analise_aprovado = reportFields.aprovado;
+  }
+  if (reportFields.reportAnaliseUsuarioId !== undefined) {
+    payload.report_analise_usuario_id = reportFields.reportAnaliseUsuarioId;
+  }
+  if (reportFields.analiseStatus !== undefined) {
+    payload.report_analise_status = reportFields.analiseStatus;
+  }
+  if (reportFields.analiseDataConclusao !== undefined) {
+    payload.report_analise_data_conclusao = reportFields.analiseDataConclusao;
+  }
+  if (reportFields.dataLimite !== undefined) {
+    payload.report_data_limite = reportFields.dataLimite;
+  }
   return payload;
 }

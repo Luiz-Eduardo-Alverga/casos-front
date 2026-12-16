@@ -5,6 +5,8 @@ export interface PessoaAutorizacao {
   setor: string;
   /** Tem `create-case`: sem ela o Claude só consulta (decisão #5). */
   podeAbrirCaso: boolean;
+  podeEditarCaso: boolean;
+  podeAnotar: boolean;
 }
 
 export type EstadoAutorizacao =

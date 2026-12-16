@@ -402,7 +402,7 @@ export const claudePreviasCaso = pgTable(
     conexaoId: uuid("conexao_id")
       .notNull()
       .references(() => claudeConexoes.id, { onDelete: "cascade" }),
-    /** `caso` (softflow_preparar_caso) ou `lote` (softflow_preparar_casos). */
+    /** `caso` (softflow_preparar_caso), `lote` (softflow_preparar_casos) ou `edicao` (softflow_preparar_edicao). */
     tipo: text("tipo").notNull().default("caso"),
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
     resumo: jsonb("resumo").$type<Record<string, unknown>>().notNull(),

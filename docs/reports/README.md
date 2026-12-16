@@ -4,6 +4,8 @@
 > sem verificação no navegador). Completar ao mexer no módulo. Protótipo da refatoração da
 > listagem em [`prototipo/`](prototipo/) (referência visual; onde diverge do código, o código vence).
 
+Decisões em [`decisoes.md`](decisoes.md).
+
 ## O que é
 
 Report é a ocorrência que vem de cliente ou suporte, com SLA e análise. É um caso com
@@ -40,6 +42,8 @@ components/reports-form/   peças do formulário de abertura
   versões.
 - Ações mudam o status do caso: aprovar (20/22), incompleto (21), suspender (23). Os ids ficam em
   constantes (`CASO_STATUS_*_ID`).
+- Marcar incompleto mantém a data limite (decisão #1), então o report continua contando prazo nos
+  filtros. Só "Concluir requisito pendente" (`report-edit-rodape-acoes.tsx`) calcula um prazo novo.
 
 ## O que é reaproveitável
 

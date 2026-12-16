@@ -23,6 +23,7 @@ import {
   listarPessoas,
   listarProdutos,
   listarProjetos,
+  listarStatus,
   listarVersoes,
   normalizar,
 } from "./catalogos";
@@ -102,6 +103,8 @@ export function criarCatalogosCache(auth: AuthorizationHeader, usuarioId: number
     pessoas: () => m("pessoas", () => listarPessoas(auth)),
     categorias: () => m("categorias", () => listarCategorias(auth)),
     origens: () => m("origens", () => listarOrigens(auth)),
+    status: () => m("status", () => listarStatus(auth)),
+    statusAnalise: () => m("statusAnalise", () => listarStatus(auth, "REPORT")),
     importancias: () => m("importancias", () => listarImportancias(auth)),
     versoes: (produtoId: string) => m(`versoes:${produtoId}`, () => listarVersoes(auth, produtoId)),
     modulos: (produtoId: string) => m(`modulos:${produtoId}`, () => listarModulos(auth, produtoId)),
@@ -319,6 +322,21 @@ function textoDaPrevia(codigo: string, r: ResumoPrevia): string {
   return linhas.join("\n");
 }
 
+const TIPO_PREVIA: Record<string, { nome: string; ferramenta: string }> = {
+  caso: { nome: "de um caso só", ferramenta: "softflow_abrir_caso" },
+  lote: { nome: "de um lote", ferramenta: "softflow_abrir_casos" },
+  edicao: { nome: "de uma edição", ferramenta: "softflow_editar_caso" },
+};
+
+/** Código de prévia de outro tipo: diz qual ferramenta usar. Null se o tipo é o esperado. */
+export function recusaPorTipo(tipo: string, esperado: "caso" | "lote" | "edicao"): string | null {
+  if (tipo === esperado) return null;
+  const t = TIPO_PREVIA[tipo];
+  return t
+    ? `Esta prévia é ${t.nome}. Use ${t.ferramenta} com este código.`
+    : "Esta prévia é de outro tipo e não serve para esta ferramenta.";
+}
+
 export function linkDoCaso(registro: number | string): string {
   return `${getPublicOrigin()}/casos/${registro}`;
 }
@@ -332,9 +350,8 @@ export async function abrirCaso(session: ConectorSession, codigoPrevia: string):
   if (!previa) {
     return `Prévia "${codigoPrevia}" não encontrada para esta conexão. Gere uma prévia com softflow_preparar_caso.`;
   }
-  if (previa.tipo === "lote") {
-    return "Esta prévia é de um lote. Use softflow_abrir_casos com este código.";
-  }
+  const recusa = recusaPorTipo(previa.tipo, "caso");
+  if (recusa) return recusa;
   if (previa.casoRegistro != null && previa.casoRegistro > 0) {
     return `Esta prévia já virou o caso ${previa.casoRegistro} (nenhum caso novo foi criado). Link: ${linkDoCaso(previa.casoRegistro)}`;
   }

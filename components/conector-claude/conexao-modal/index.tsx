@@ -100,7 +100,8 @@ export function ConexaoClaudeModal({ open, onOpenChange }: ConexaoClaudeModalPro
 
 const O_QUE_FAZ = [
   "Busca produto, versão, projeto e pessoas pelo nome",
-  "Mostra a prévia e abre o caso depois do seu ok",
+  "Mostra a prévia e abre ou edita o caso depois do seu ok",
+  "Anota em casos quando você pedir",
   "Consulta casos pelo número",
 ];
 
@@ -114,8 +115,8 @@ function ColunaExplicacao() {
           Planeje no Claude e abra o caso sem sair do chat
         </h2>
         <DialogDescription className="text-sm text-primary-foreground/70">
-          O Claude usa a sua conta do Softflow, com as suas permissões. Nada é
-          criado sem você confirmar a prévia no chat.
+          O Claude usa a sua conta do Softflow, com as suas permissões. Nenhum
+          caso é criado ou editado sem você confirmar a prévia no chat.
         </DialogDescription>
       </div>
       <div className="hidden flex-col gap-2 md:flex">

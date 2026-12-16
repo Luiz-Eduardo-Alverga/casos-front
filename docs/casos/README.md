@@ -124,7 +124,7 @@ components/casos/
     │   ├── aba-anexos.tsx
     │   └── aba-historico.tsx
     │
-    ├── save/                          # Lógica de persistência da edição
+    ├── save/                          # Pontes → lib/casos/edicao/ (regras da edição)
     │   ├── edit-snapshot.ts
     │   └── compute-caso-edit-save.ts
     │
@@ -208,9 +208,18 @@ Para não quebrar imports existentes, as pastas antigas permanecem como **re-exp
   `caso.flags_adicionais.atualizacao_automatica`. Gravação: no "Salvar", no mesmo PATCH, como
   `Liberacao`, `entregue` e `atualizacao_automatica`, só quando o campo foi alterado (decisão #6).
 
+**Regras da edição fora da tela** (`lib/`, compartilhadas com o conector do Claude): em
+`lib/casos/edicao/` ficam `compute-caso-edit-sync.ts` (o que o formulário ajusta ao mudar um campo),
+`compute-caso-edit-save.ts` (o que vai no PATCH), `edit-snapshot.ts` e `report-analise.ts` (ids e
+equivalências de status de report). `aplicar-edicao-report.ts` roda as duas sem formulário, para o
+conector. `edicao/save/*` e `edicao/report-analise-modal/utils.ts` só
+reexportam (decisão #4). No servidor, `lib/casos/atualizar-caso.ts` (PATCH + DM de report concluído) e
+`lib/casos/criar-anotacao.ts` são chamados pelas rotas `/api/projeto-casos/[id]` e
+`/api/projeto-casos-anotacoes`.
+
 ### 4.4. Compartilhado (`shared/`)
 
-- `payload.ts` — `buildCasoCreatePayload`, `buildCasoUpdatePayload`, helpers de versão.
+- `payload.ts` — `buildCasoCreatePayload`, `buildCasoUpdatePayload`, `buildReportUpdateFields` (campos `report_*`, também usado pelo conector do Claude), helpers de versão.
 - `create-form-header.tsx` — header reutilizado em cadastro e report.
 - `assistant-modal.tsx` — modal do assistente de IA.
 

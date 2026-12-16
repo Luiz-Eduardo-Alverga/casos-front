@@ -61,7 +61,6 @@ export function useReportAcoes() {
         AtribuidoPara: Number(REPORT_DEV_631_ID),
         report_analise_aprovado: false,
         report_analise_data_conclusao: null,
-        report_data_limite: null,
         report_analise_usuario_id: userId,
       };
       await updateCaso.mutateAsync({ id, data: payload });

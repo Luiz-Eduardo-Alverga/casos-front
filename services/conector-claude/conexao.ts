@@ -17,6 +17,8 @@ export interface ClaudeConexaoStatus {
   /** No máximo uma por tipo de cliente. */
   conexoes: ClaudeConexao[];
   podeAbrirCaso: boolean;
+  podeEditarCaso: boolean;
+  podeAnotar: boolean;
   /** Endereço que a pessoa cadastra no Claude (`.../api/mcp`). */
   enderecoConector: string;
   /** Conector do Brainiac recomendado (decisões #17, #18 e #21); null = variável ausente. */

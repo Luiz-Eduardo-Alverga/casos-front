@@ -17,6 +17,7 @@ import {
   criarCatalogosCache,
   erroDaApi,
   linkDoCaso,
+  recusaPorTipo,
   resolverCaso,
   type CasoCreatePayload,
   type PrepararCasoInput,
@@ -293,9 +294,8 @@ export async function abrirCasos(session: ConectorSession, codigoPrevia: string)
   if (!previa) {
     return { erro: true, texto: `Prévia "${codigoPrevia}" não encontrada para esta conexão. Gere uma prévia com softflow_preparar_casos.` };
   }
-  if (previa.tipo !== "lote") {
-    return { erro: true, texto: "Esta prévia é de um caso só. Use softflow_abrir_caso com este código." };
-  }
+  const recusa = recusaPorTipo(previa.tipo, "lote");
+  if (recusa) return { erro: true, texto: recusa };
   const p = previa.payload as unknown as PayloadLote;
   const total = p.partes.length;
   if (previa.casoRegistro != null && previa.casoRegistro > 0) {

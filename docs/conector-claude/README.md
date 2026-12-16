@@ -1,4 +1,4 @@
-# Conector do Claude (abrir casos pelo chat)
+# Conector do Claude (abrir, editar e consultar casos pelo chat)
 
 > **Estado: em produção desde 2026-11-19** (`https://softflow.hostsoftcom.cloud/api/mcp`).
 > Conferido no domínio público: metadados, `401` com `WWW-Authenticate`, registro do cliente,
@@ -6,11 +6,12 @@
 > Testado no Claude de verdade em 2026-11-19 (caso 104203, aberto pelo conector). Decisões em
 > [`decisoes.md`](decisoes.md); protótipo em [`prototipo/`](prototipo/).
 >
-> **Na `dev`, ainda não publicado** (2026-11-25): contexto do Brainiac (decisões #16 a #21),
-> consulta completa do caso + Claude Code (decisões #22 a #26) e casos em lote, busca de casos e
-> agenda do dev (decisões #27 a #33). Implementados e conferidos; ver as pendências em "Testes feitos
-> e pendências". **Antes de publicar, aplicar a migração `0013`** no banco de produção (ver
-> [`deploy/`](../deploy/README.md#conector-do-claude-apimcp)).
+> Publicados na `master` em 2026-12-01: contexto do Brainiac (decisões #16 a #21), consulta completa do
+> caso + Claude Code (decisões #22 a #26) e casos em lote, busca e agenda do dev (decisões #27 a #33).
+>
+> **Na `dev`, ainda não publicado** (2026-12-16): editar caso e report e escrever anotação (decisões
+> #34 a #41). Sem migração e sem variável nova. Ao publicar, **avisar a squad**: quem já está conectado
+> ganha a edição sem reconectar (decisão #41). Ver "Testes feitos e pendências".
 
 ## O que é
 
@@ -28,6 +29,9 @@ uma vez, o Claude consegue, em nome dela e com as permissões dela:
 - **consultar o caso completo** pelo número, para implementar, testar ou revisar: cabeçalho,
   descrição (com passos, informações adicionais e história), anotações, clientes, relações e anexos
   com link de download (decisões #22 e #23);
+- **editar um caso ou report** que já existe (textos, planejamento, pessoas e status), com prévia
+  "de → para" e gravação só depois do ok (decisões #34 a #36 e #39);
+- **escrever uma anotação**, quando a pessoa pede, direto ou junto com a edição (decisões #37 e #38);
 - **pesquisar casos** com os filtros da tela de Casos; para "em que casos foi implementado X", o
   Claude combina o Brainiac, a busca pelo resumo e a consulta dos candidatos (decisões #30 e #31);
 - mostrar a **agenda do dev**: o que fazer agora na sprint atual, como no Painel (decisões #32 e #33).
@@ -35,9 +39,11 @@ uma vez, o Claude consegue, em nome dela e com as permissões dela:
 Funciona no **Claude (app e web)** e no **Claude Code**, com uma conexão ativa por tipo de cliente
 (decisões #24 e #25): conectar um não derruba o outro.
 
-Fora do escopo (decisão #2): reports, edição de caso, mudança de status (inclusive iniciar ou
-finalizar pela agenda), escrever anotações, vincular clientes ou relações fora do lote, baixar o
-conteúdo dos anexos pelo MCP, produção e busca no texto completo pelo próprio Softflow (decisão #31).
+Fora do escopo (decisões #2, #34 e #35): abrir report, marcar report como Duplicado, abrir ocorrência,
+trocar o produto, flags Liberação/Entregue/Atualização Automática, data limite, iniciar ou finalizar
+produção, vincular clientes ou relações fora do lote, baixar o conteúdo dos anexos pelo MCP, excluir
+caso, editar ou excluir anotação, editar vários casos numa prévia só e busca no texto completo pelo
+próprio Softflow (decisão #31).
 
 ### Como fica para quem usa
 
@@ -78,6 +84,10 @@ execução; mostra a prévia única e, com o ok, chama `softflow_abrir_casos`. C
 depois `softflow_buscar_casos` pelo resumo com variações do termo e confirma até 10 candidatos com
 `softflow_consultar_caso`. "O que eu tenho para fazer hoje?": `softflow_agenda`.
 
+Corrigir um caso: "passa o 104203 para a sprint 12.02 e suspende, porque falta o layout" → o Claude lê
+o caso, chama `softflow_preparar_edicao` só com o que muda, mostra a prévia e, com o ok, chama
+`softflow_editar_caso`. "Anota no 104203 que o cliente confirmou" → `softflow_anotar_caso`, sem prévia.
+
 No Softflow, a conexão aparece e é desfeita pelo menu do usuário → **Claude** → modal
 **Conexão com o Claude** (decisão #10). O modal tem duas colunas (decisão #19): à esquerda, em
 fundo escuro, os logos Claude ↔ Softflow, o que a conexão faz e o quadro "Com o Brainiac também";
@@ -90,7 +100,7 @@ empilhadas (a lista do que a conexão faz some).
 - **Softflow com conexão:** uma linha por tipo, com "Desde … · usado …", a pílula e o botão
   **Desconectar** só com ícone (confirmação "Desconectar o Claude Code?", só aquele tipo) ou o link
   **Como conectar**, que abre os passos daquele tipo abaixo da linha. Abaixo, a nota "Pode abrir
-  casos: Sim/Não".
+  casos: Sim · Editar: Sim", conforme o perfil.
 
 ### Brainiac
 
@@ -142,7 +152,7 @@ API Soft Flow não mudou.
 | `app/api/oauth/autorizar/route.ts` | "Permitir acesso"/"Cancelar": login com a senha, cria a conexão com o `tipo_cliente` (revoga a anterior do mesmo tipo), gera o código; senha errada = 422 |
 | `app/api/oauth/token/route.ts` | `authorization_code` (PKCE S256) e `refresh_token` com rotação; form ou JSON; erros OAuth (`invalid_grant`...) |
 | `app/api/mcp/route.ts` | MCP Streamable HTTP sem estado, resposta JSON (sem SSE); GET/DELETE = 405 |
-| `app/api/db/claude-conexao/route.ts` | `GET`: `conectado` (alguma ativa), `conexoes: [{ tipo, conectadoEm, ultimoUsoEm }]`, `podeAbrirCaso`, `enderecoConector`, `brainiac: { endereco, clientId }`. `DELETE ?tipo=claude\|claude-code` desconecta um tipo; sem `tipo`, todas |
+| `app/api/db/claude-conexao/route.ts` | `GET`: `conectado` (alguma ativa), `conexoes: [{ tipo, conectadoEm, ultimoUsoEm }]`, `podeAbrirCaso`, `podeEditarCaso`, `podeAnotar`, `enderecoConector`, `brainiac: { endereco, clientId }`. `DELETE ?tipo=claude\|claude-code` desconecta um tipo; sem `tipo`, todas |
 
 ### Código
 
@@ -153,12 +163,15 @@ API Soft Flow não mudou.
 | `lib/conector-claude/legacy-token.ts` | Login do token da conexão, `comTokenDaConexao` (em 401 renova uma vez; falhou = conexão expirada) |
 | `lib/conector-claude/pedido-autorizacao.ts` | Valida o pedido OAuth (cliente, `redirect_uri`, PKCE, `resource`); usado pela tela e pela rota |
 | `lib/api-db/with-conector-permission.ts` | Espelho do `withPermission` a partir do Bearer do Claude: valida o access token, recalcula as permissões (`syncAppUserAndPermissions`), rate limit 60/min por conexão, `401` com `WWW-Authenticate` |
-| `lib/conector-claude/mcp/servidor.ts` | `McpServer` por requisição com as 9 ferramentas e as instruções de uso |
-| `lib/conector-claude/mcp/catalogos.ts` | Catálogos normalizados (id/nome), busca sem acento; inclui status (`listarStatus`) e o período dos projetos |
-| `lib/conector-claude/mcp/caso.ts` | `resolverCaso` (resolução, padrões, pendências, payload; sem gravar), `criarCatalogosCache` (cada catálogo uma vez por requisição), prévia e abertura idempotente de um caso |
+| `lib/conector-claude/mcp/servidor.ts` | `McpServer` por requisição com as 12 ferramentas e as instruções de uso |
+| `lib/conector-claude/mcp/catalogos.ts` | Catálogos normalizados (id/nome), busca sem acento; inclui status de caso e de report (`listarStatus`) e o período dos projetos |
+| `lib/conector-claude/mcp/caso.ts` | `resolverCaso` (resolução, padrões, pendências, payload; sem gravar), `criarCatalogosCache` (cada catálogo uma vez por requisição), prévia e abertura idempotente de um caso; `recusaPorTipo` (código de prévia de outro tipo diz qual ferramenta usar) |
 | `lib/conector-claude/mcp/lote.ts` | Lote (decisões #27 a #29): títulos `PARTE n/N`, descrição do pai com as partes, prévia única `pl_...`, abertura em ordem com "É FILHO DE" na parte e "É PAI DE" no pai (o legado não cria o inverso) e andamento gravado na prévia para a retomada |
 | `lib/conector-claude/mcp/busca.ts` | Busca (decisões #30 e #31): status por nome, versão pela sequência ou texto, cursor próprio (o legado só pagina por cursor) e uma linha por caso |
 | `lib/conector-claude/mcp/agenda.ts` | Agenda (decisões #32 e #33): sprint atual pela data, `agenda-dev` + `projeto-memoria` por linha da agenda (abertos na sprint, retornos sem ela, como o Painel), formatação pura |
+| `lib/conector-claude/mcp/edicao.ts` | Edição (decisões #34 a #40): resolve os campos, monta o "de → para" e a prévia `pe_...`; na gravação relê o caso, recusa se um campo mudou, manda o PATCH e depois a anotação, com o andamento na prévia |
+| `lib/conector-claude/mcp/anotacao.ts` | Leitura do caso, anotação direta (decisão #37) e a checagem que evita anotação repetida |
+| `lib/casos/edicao/aplicar-edicao-report.ts` | Regras de report da tela sem formulário (decisão #39): versão → status → análise, com `computeCasoEditSync` entre os passos e `computeCasoEditSave` no fim |
 | `lib/casos/filtros-busca.ts` | Filtros resolvidos → parâmetros do `GET /projeto-memoria` (mesmos nomes da tela de Casos), puro |
 | `lib/conector-claude/mcp/consulta.ts` | Consulta completa (decisões #22 e #23): uma chamada a `GET /projeto-memoria/{id}` e as seções em Markdown (textos, anotações, clientes, relações, anexos via `listCaseAttachmentsByRegistro` + `createCaseAttachmentSignedDownloadUrl`); formatadores puros exportados |
 | `lib/db/claude-conector.ts` | Drizzle das tabelas novas |
@@ -173,9 +186,10 @@ API Soft Flow não mudou.
 `oauth_clientes` (DCR), `oauth_codigos` (hash, uso único, 5 min), `claude_conexoes` (uma ativa por
 pessoa **e por `tipo_cliente`** `claude` | `claude-code`, decisão #25, que revogou a #11; token
 Soft Flow cifrado; hashes dos tokens do Claude; `ultimo_uso_em`; `motivo_revogacao` `usuario` |
-`expirado` | `reconectou`) e `claude_previas_caso` (`tipo` `caso` | `lote`; payload pronto, resumo,
+`expirado` | `reconectou`) e `claude_previas_caso` (`tipo` `caso` | `lote` | `edicao`; payload pronto, resumo,
 15 min, `caso_registro`; `-1` enquanto a abertura está reservada; no lote, o `payload` guarda também
-o andamento e `caso_registro` recebe o número do pai quando o lote termina).
+o andamento e `caso_registro` recebe o número do pai quando o lote termina; na
+edição, o `payload` guarda o PATCH, o valor anterior de cada campo, a anotação e o andamento).
 
 ### Token Soft Flow da conexão
 
@@ -198,6 +212,9 @@ cookie).
 | `softflow_consultar_caso` (`registro`, `secoes?`) | `list-case` (anexos: `list-case-attachment`) | somente leitura |
 | `softflow_preparar_casos` (`pai`, `comum`, `titulo_base`, `casos` de 2 a 15) | `create-case` (pai existente: `list-case`) | somente leitura (só grava a prévia) |
 | `softflow_abrir_casos` (`codigo_previa`) | `create-case` | escreve, idempotente, com retomada |
+| `softflow_preparar_edicao` (`registro` e só os campos que mudam, `anotacao?`) | `edit-case` | somente leitura (só grava a prévia) |
+| `softflow_editar_caso` (`codigo_previa`) | `edit-case` | escreve, substitui valores, idempotente |
+| `softflow_anotar_caso` (`registro`, `texto`) | `list-case` | escreve, só acrescenta |
 | `softflow_buscar_casos` (filtros da tela de Casos, `cursor?`) | `list-case` | somente leitura |
 | `softflow_agenda` (`pessoa_id?`, `projeto_id?`) | conexão válida; outra pessoa: `audit-all-users` | somente leitura |
 
@@ -207,6 +224,22 @@ Uma pendência em qualquer parte bloqueia o lote. A abertura cria o pai novo, de
 duas relações dela antes da seguinte, gravando cada passo; se parar, a resposta lista o que foi feito
 e a mesma chamada continua (vale mesmo com a prévia vencida, se já tinha começado). A linha de origem
 das partes é "(lote de N casos, pai X)" e a do pai novo "(caso pai de um lote de N casos)".
+
+**Edição:** campo ausente não muda; `descricao` e `informacoes_adicionais` substituem o texto inteiro, e
+a prévia lista as linhas que saem. Só o que muda de fato entra na prévia e no PATCH. A linha "Aberto
+pelo Claude…" é recolocada se sumir. Caso bloqueado é recusado. A gravação relê o caso: se um campo da
+prévia mudou no Softflow, recusa e mostra o valor atual; se todos já têm o valor novo, trata como
+gravado. Se a edição passou e a anotação falhou, repetir o código só tenta a anotação, mesmo com a
+prévia vencida. Os nomes dos campos vão para o log; os textos, nunca.
+
+**Edição de report:** versão, `status`, `status_analise` e dev seguem as regras da tela (tabela na
+especificação, no histórico; se divergir, vale o código). O que veio de regra sai com `[automático]`,
+inclusive conclusão e responsável pela análise. Pedido que a regra desfaria vira "Falta resolver";
+Duplicado (26) é só na tela; a data limite nunca vai no PATCH. Concluir (9) manda a DM no Discord ao
+relator e ao responsável pelo feedback, com a anotação da edição, e a prévia avisa.
+
+**Anotação:** quebras viram `\r\n`, caso bloqueado aceita e vale para report. A mesma anotação, se for a
+mais recente e tiver menos de 10 minutos, não é gravada de novo.
 
 **Busca:** pelo menos um filtro; 20 por página na ordem da tela; `texto` vai para `descricao_resumo`,
 que o legado busca como "contém", sem diferença de maiúsculas e acentos (conferido). O legado ignora
@@ -245,12 +278,18 @@ e códigos só como hash; token Soft Flow cifrado e nunca devolvido; reuso de c�
 conexão; `/oauth/autorizar` com `X-Frame-Options: DENY` e `frame-ancestors 'none'`
 (`next.config.js`); POST da autorização com checagem de `Origin` e cookie `SameSite=Lax`; rate limit
 no `register`, no `token`, nas tentativas de senha (10 a cada 15 min) e por conexão no MCP (em
-memória, o deploy tem uma réplica); log de cada conexão, desconexão e caso aberto.
+memória, o deploy tem uma réplica); log de cada conexão, desconexão, caso aberto, edição e
+anotação.
 
 ## O que é reaproveitável
 
 - `lib/casos/criar-caso.ts`: criação de caso + DM do Discord, fora da rota (usada pela tela e pelo
   conector).
+- `lib/casos/atualizar-caso.ts` e `lib/casos/criar-anotacao.ts`: PATCH (com a DM de report concluído) e
+  anotação, fora das rotas.
+- `lib/casos/edicao/`: as regras da tela de edição de caso e report, puras; `aplicarEdicaoReport` roda
+  tudo sem formulário.
+- `buildReportUpdateFields` (`lib/casos/payload.ts`): campos `report_*` do PATCH.
 - `lib/casos/payload.ts` e `lib/casos/versao-produto.ts`: helpers puros de payload e versão, sem
   React (os arquivos de `components/casos/shared/` só reexportam).
 - `lib/auxiliar/catalogos.ts`: chamadas dos catálogos `/auxiliar/*` recebendo o `Authorization`.
@@ -263,13 +302,18 @@ memória, o deploy tem uma réplica); log de cada conexão, desconexão e caso a
 
 ## Como estender
 
-- **Ferramenta nova** (ex.: reports, decisão #2 deixa para depois): registrar em
+- **Ferramenta nova** (ex.: abrir report, fora do escopo da decisão #2): registrar em
   `lib/conector-claude/mcp/servidor.ts` com `title`, `description` em pt-BR, anotações corretas e
   checagem de permissão com `temPermissao`; chamar a API dentro de `comTokenDaConexao`. Se escrever
   algo, seguir o padrão prévia → confirmação → abertura idempotente.
 - **Outro cliente além do Claude e do Claude Code**: exige revisar as decisões #4 e #24 (callbacks)
   com o usuário e, se ele tiver conexão própria, um valor novo em `TIPOS_CLIENTE` (`config.ts`),
   em `NOME_CONEXAO`/`TIPOS_CONEXAO` (`conexao-modal/utils.ts`) e no `tipoClienteDoRedirect`.
+- **Campo novo na edição**: `ROTULO`, `valoresAtuais`, `PrepararEdicaoInput` e `resolverEdicao` em
+  `edicao.ts`, e o `inputSchema` em `servidor.ts`. Se for de report e depender de outro campo, a regra
+  entra em `lib/casos/edicao/`, usada também pela tela, nunca no conector.
+- **Permissão nova na autorização**: um item em `PODE` (`autorizar/permissoes-lista.tsx`) com a
+  `permissao`; o riscado e o aviso amarelo saem dele.
 - **Seção nova na consulta**: acrescentar a `SECOES_CONSULTA` e um formatador puro em
   `consulta.ts`; o enum de `secoes` da ferramenta vem da mesma lista.
 - **CIMD** ("Use Claude's published identity"): anunciar `client_id_metadata_document_supported` e
@@ -296,8 +340,8 @@ Pendente:
   `npm run build`; instruções novas e as 5 ferramentas pelo cliente MCP do SDK (transporte em
   memória); modal conectado, sem conexão e sem as variáveis do Brainiac (dados trocados só no
   navegador), rótulos dos três botões de copiar, mobile em 390px com rolagem até o rodapé; tela de
-  autorização com os logos. **Falta:** pôr `BRAINIAC_MCP_URL` e `BRAINIAC_OAUTH_CLIENT_ID` no
-  `.env` da VPS, publicar e conferir no Claude de verdade que ele lê a `xp-planejar` (depende de
+  autorização com os logos. Publicado em 2026-12-01. **Falta:** confirmar `BRAINIAC_MCP_URL` e
+  `BRAINIAC_OAUTH_CLIENT_ID` no `.env` da VPS e conferir no Claude de verdade que ele lê a `xp-planejar` (depende de
   ela estar publicada no catálogo do Brainiac). A linha nova do `softflow_eu` só foi conferida no
   código: a ferramenta precisa de uma conexão real.
 - **Consulta completa e Claude Code** (2026-11-25), conferido na `dev` (detalhes no "Andamento"):
@@ -308,23 +352,30 @@ Pendente:
   (`claude mcp add` + `/mcp` → Authenticate → senha → ferramentas), conferindo que a conexão do
   Claude no app continua; (b) `softflow_consultar_caso` com uma conexão real num caso com relação
   (nenhum caso recente tinha; a seção foi conferida com uma relação montada; o pai de teste 104305
-  agora tem três); (c) publicar.
+  agora tem três). Publicado em 2026-12-01.
 - **Casos em lote, busca e agenda** (2026-11-25), conferido na `dev` (detalhes no "Andamento"): busca
   com os parâmetros reais na API de dev (texto, filtros combinados, cursor); agenda montada com os
   dados reais de um dev e a sprint pela data; lote de 3 com pai novo aberto de verdade, com falha
   forçada, retomada e repetição sem duplicar; prévia de 12 partes; as 9 ferramentas pelo cliente MCP
   do SDK. Migração `0013` aplicada no banco do `.env` (2026-11-25). **Falta:** (a) as três
   ferramentas com uma conexão real no Claude (a busca e a agenda só rodaram com os mesmos parâmetros
-  pelo proxy da tela, e o lote pela sessão do navegador); (b) aplicar a `0013` no banco de produção,
-  se for outro, e publicar; (c) atualizar o passo 7 da skill `xp-planejar` no Brainiac para usar
+  pelo proxy da tela, e o lote pela sessão do navegador); (b) atualizar o passo 7 da skill `xp-planejar` no Brainiac para usar
   `softflow_preparar_casos` quando o planejamento gerar vários casos (a skill mora no Brainiac, fora
   deste repositório). A API de dev levou de 11 a 35 s por busca com texto; a agenda faz até duas
   chamadas por linha da agenda.
+- **Editar caso e anotar** (2026-12-16), conferido na `dev` (detalhes no "Andamento"): regras, corrida,
+  falha e repetição com a API simulada; 204 combinações de report iguais às da tela; campos de caso e
+  de report na API de dev; autorização com três perfis e modal, no desktop e em 390px. **Falta:** (a)
+  publicar, avisando a squad (decisão #41); (b) editar e anotar com uma conexão real no Claude, o que
+  exercita a prévia `pe_` no Postgres (nos testes ela ficou em memória, porque o banco do `.env` é o da
+  produção) e o nome da pessoa na aba Histórico (critério 11); (c) concluir um report pelo conector, com
+  a DM; (d) atualizar o passo 7 da skill `xp-planejar` no Brainiac com a edição e a anotação (a skill
+  mora no Brainiac, fora deste repositório).
 - `npm run lint` não roda no Next 16 (`next lint` foi removido; o script trata `lint` como pasta).
   Por enquanto, rodar `npx eslint <arquivos>`.
 - O aviso "Claude desconectado" foi corrigido (`mutateAsync`) depois do teste e não foi reconferido.
-- Casos de teste criados na API de dev, para excluir: 104140, 104141, 104143 e o lote de teste
-  104305 (pai), 104306, 104307, 104308 (com as relações entre eles).
+- **Não excluir** 104140, 104141, 104143 nem 104305 a 104308: eram casos de teste, mas a base de dev
+  foi restaurada de uma cópia da produção (visto em 2026-12-16) e esses números agora são casos reais.
 
 ## Protótipo
 
@@ -336,6 +387,233 @@ modal em duas colunas segue [`prototipo/modal-duas-colunas.html`](prototipo/moda
 [`prototipo/modal-propostas.html`](prototipo/modal-propostas.html).
 
 ## Histórico da implementação
+
+### Especificação da mudança de 2026-12-16: editar caso e anotar
+
+> Especificação do chat de planejamento (2026-12-16), implementada na mesma data. Decisões #34 a #41
+> em [`decisoes.md`](decisoes.md). Ferramentas do MCP, instruções do servidor e textos da autorização
+> e do modal; sem protótipo. O que a implementação decidiu de diferente está no "Andamento".
+
+#### Problema
+
+O conector abre e consulta casos, mas não altera. Para corrigir a descrição, trocar a sprint ou o dev,
+mudar o status ou registrar uma anotação num caso existente, a pessoa sai do chat e vai à tela.
+
+#### Ferramentas
+
+| Ferramenta | Permissão | Anotações do MCP |
+|------------|-----------|------------------|
+| `softflow_preparar_edicao` | `edit-case` | `readOnlyHint: true` (só grava a prévia) |
+| `softflow_editar_caso` (`codigo_previa`) | `edit-case` | `readOnlyHint: false`, `destructiveHint: true` (substitui valores), `idempotentHint: true` |
+| `softflow_anotar_caso` (`registro`, `texto`) | `list-case` | `readOnlyHint: false`, `destructiveHint: false`, `idempotentHint: false` |
+
+##### 1. `softflow_preparar_edicao`
+
+`registro` é obrigatório. O resto é opcional: **campo ausente não muda**.
+
+| Campo | Vai no PATCH como | Vazio |
+|-------|-------------------|-------|
+| `resumo` | `DescricaoResumo` | recusa |
+| `descricao` | `DescricaoCompleta` (`\r\n`) | recusa |
+| `informacoes_adicionais` | `InformacoesAdicionais` | limpa |
+| `projeto_id` | `Cronograma_id` | recusa |
+| `versao` (sequência ou texto, do produto do caso) | `VersaoProduto` (texto) | recusa |
+| `modulo` (do produto do caso) | `Modulo` | limpa |
+| `importancia`, `categoria_id`, `origem_id` | `Prioridade`, `Categoria`, `Id_Origem` | recusa |
+| `nao_planejado` | `NaoPlanejado` (`1`/`0`) | não se aplica |
+| `dev_id`, `relator_id` | `AtribuidoPara`, `Relator` | recusa |
+| `qa_id` | `atribuido_qa` | `"0"` tira o QA, como a tela |
+| `status` (nome ou id de status de caso) | `status` | recusa |
+| `status_analise` (nome ou id; só em report) | `report_analise_status` e campos ligados | recusa |
+| `anotacao` | não vai no PATCH; ver "Gravação" | ignora |
+
+Regras:
+
+1. Lê o caso (`GET /projeto-memoria/{id}`) e para com mensagem clara se não existir ou estiver
+   bloqueado (`isCasoBloqueado`).
+2. Resolve nomes com os mesmos catálogos da abertura. Valor inválido vira "Falta resolver" e bloqueia
+   a gravação, como em `softflow_preparar_caso`.
+3. **Só entra na prévia e no PATCH o que muda de fato.** Campo com o valor atual é listado em "Já
+   estava assim". Se nada muda, não gera código. Se só veio `anotacao`, orienta a usar
+   `softflow_anotar_caso`.
+4. **Textos substituem o texto inteiro.** A prévia mostra o texto novo completo e, em "Linhas que
+   saem", as linhas do texto atual que não estão no novo (até 30, depois "+n linhas"), para perda
+   acidental aparecer antes do ok.
+5. Se as informações adicionais atuais têm a linha "Aberto pelo Claude (conector Softflow) por …" (decisão
+   #8) e o texto novo não tem, a linha é recolocada no fim.
+6. A prévia grava em `claude_previas_caso` com `tipo = 'edicao'` e código `pe_...` (15 minutos): o
+   PATCH montado, a anotação e o **valor anterior** de cada campo que muda. A coluna `tipo` é texto sem
+   restrição, então **não há migração**; só o tipo de `insertPrevia` muda.
+
+Formato da prévia:
+
+```text
+Prévia da edição do caso 104203 (código pe_..., vale 15 minutos). Nada foi alterado ainda.
+<resumo atual> · <link>
+
+- Projeto: Squad XP 2026 - 12.01 (3300) → Squad XP 2026 - 12.02 (3301)
+- Dev atribuído: Maria (1001) → João (1002)
+- Status: Aberto (1) → Suspenso (10)
+
+Anotação que será adicionada:
+<texto>
+```
+
+Mudança que veio de regra de report, e não do pedido, leva `[automático]` no fim da linha.
+
+##### 2. Reports (decisão #39)
+
+Na tela, o resultado sai de duas funções puras, nesta ordem: `computeCasoEditSync` (o que o formulário
+ajusta ao mudar um campo) e `computeCasoEditSave` (o que vai no PATCH). O conector chama **as duas, na
+mesma ordem**, a partir do valor atual. Chamar só a segunda dá resultado diferente: um report com análise
+20 que vai para o caso 8 ficaria com a análise em 20, e na tela vai para 21.
+
+| Pedido | O que muda junto |
+|--------|------------------|
+| Versão normal | caso 1, análise 20 e conclusão da análise agora (se ainda não era 20) |
+| Versão BACKLOG | caso 1, análise 22 e conclusão da análise agora (se ainda não era 22) |
+| Versão com BUG ou MELHORIA | nada |
+| Caso 8 (Requisito Incompleto) ou análise 21 | o outro status acompanha, dev 631, conclusão da análise limpa |
+| Caso 10 (Suspenso) ou análise 23 | o outro status acompanha, conclusão da análise agora |
+| Análise 20 ou 22 com caso em 8 ou 10 | caso 1 |
+| Sair do caso 8 pelo status do caso (para 1, 3, 9 ou 10) | análise limpa (`"0"`), inclusive ao ir para 10 |
+| Outros status de caso | análise não muda |
+
+Tabela conferida em 2026-12-16 rodando as duas funções da tela com reports em análise 20, 21, 23 e sem
+análise. Se a tabela e o código divergirem, vale o código.
+
+- O PATCH leva os campos de report que a tela mandaria, com `report_analise_usuario_id` = a pessoa
+  conectada.
+- **A data limite não é limpa** ao ir para Requisito Incompleto (decisão #1 de
+  [`reports/`](../reports/decisoes.md)); o conector nunca manda `report_data_limite`.
+- **Análise 26 (Duplicado) é recusada**, com o link para fazer na tela.
+- Ir para Requisito Incompleto sem `anotacao` não bloqueia, mas a prévia avisa: "Sem anotação
+  explicando o que falta". Ela também lembra que abrir a ocorrência para os clientes é na tela.
+- Pedido com `dev_id` diferente de 631 junto com caso 8 ou análise 21 vira "Falta resolver" (a regra
+  trocaria o dev pedido).
+- `softflow_buscar_opcoes` ganha o tipo `status_analise` (o catálogo `/auxiliar/status` de `REPORT`;
+  `listarStatus` já aceita).
+- Em caso que não é report, `status_analise` vira "Falta resolver" e nenhum campo `report_*` é enviado.
+
+##### 3. `softflow_editar_caso`
+
+1. Aceita só prévia `edicao` da própria conexão, sem pendência e dentro dos 15 minutos. Código de
+   caso ou de lote: responde qual ferramenta usar (e `softflow_abrir_caso`/`softflow_abrir_casos` fazem o
+   mesmo com `pe_`).
+2. Reserva a prévia (`reservarPreviaParaAbertura`) para duas chamadas simultâneas não gravarem duas
+   vezes.
+3. Lê o caso de novo. Caso bloqueado: recusa. Se um campo que vai mudar **não tem mais o valor
+   anterior** da prévia, recusa, diz qual campo mudou e para qual valor, e pede prévia nova. Se todos já
+   têm o valor novo (a chamada anterior gravou e a resposta se perdeu), trata como gravado.
+4. `PATCH /projeto-casos/{id}` só com os campos da prévia.
+5. Se houver anotação, `POST /projeto-casos-anotacoes`. Grava na prévia o que já foi feito: se a
+   edição passou e a anotação falhou, a resposta diz isso, e chamar com o mesmo código **só tenta a
+   anotação**, mesmo com a prévia vencida.
+6. Repetir um código concluído devolve o mesmo resultado, sem gravar.
+7. Resposta: o que mudou, se a anotação entrou e o link. Recusa do legado volta como mensagem e libera
+   a prévia.
+8. Log como na abertura: registro, conexão, pessoa e **nomes** dos campos, nunca os textos.
+
+Efeito que a tela já tem e o conector mantém: report que vai para Concluído (9) manda a DM no Discord ao
+relator e ao responsável pelo feedback; a prévia avisa. A DM leva a última anotação lida **antes** do
+PATCH, então, quando a edição traz anotação, é o texto dela que vai na DM. Trocar o dev numa edição não manda DM.
+
+##### 4. `softflow_anotar_caso`
+
+- Confere se o caso existe (caso bloqueado aceita), normaliza as quebras para `\r\n` e grava com
+  `POST /projeto-casos-anotacoes` `{ registro, anotacoes }`. O autor é a pessoa conectada, pelo token.
+- Texto vazio é recusado. Tamanho não é validado: a recusa do legado volta como mensagem (decisão #15).
+- **Contra duplicar por repetição:** se a anotação mais recente do caso tem o mesmo texto e menos de 10
+  minutos, não grava de novo e responde que ela já está lá.
+- Editar e excluir anotação ficam na tela.
+
+##### 5. Textos que mudam
+
+- **`INSTRUCOES`**, acrescentar:
+
+  ```text
+  Para editar um caso ou report: 1) leia-o com softflow_consultar_caso; 2) chame softflow_preparar_edicao só com os campos que mudam; 3) mostre a prévia (de → para) e pergunte se pode gravar; 4) só com a confirmação, chame softflow_editar_caso. Descrição e informações adicionais substituem o texto inteiro: parta do texto atual.
+  Para registrar uma anotação, use softflow_anotar_caso quando a pessoa pedir. Se o texto for seu, mostre antes de gravar. Para editar e anotar juntos, mande a anotação em softflow_preparar_edicao.
+  ```
+
+- **`softflow_eu`**: linha "Pode editar casos: sim/não".
+- **Tela de autorização** (`permissoes-lista.tsx`): em "O Claude vai poder" entram "Editar casos e
+  reports em seu nome, depois que você confirmar no chat" (riscado sem `edit-case`) e "Anotar em casos
+  quando você pedir" (riscado sem `list-case`). Em "Não vai poder", "Editar, mudar status ou excluir
+  casos" vira "Excluir casos". O aviso amarelo lista só o que o perfil não permite.
+- **Modal "Conexão com o Claude"** (`secao-softflow.tsx`): "Pode abrir casos: Sim · Editar: Sim".
+- `podeEditarCaso` e `podeAnotar` saem dos mesmos lugares que `podeAbrirCaso` (`app/oauth/autorizar/page.tsx`
+  e `GET /api/db/claude-conexao`).
+
+#### Arquivos
+
+| Arquivo | Mudança |
+|---------|---------|
+| `lib/casos/atualizar-caso.ts` (novo) | PATCH + DM de report concluído, tirados de `app/api/projeto-casos/[id]/route.ts`, que passa a usar a função (como `criar-caso.ts`) |
+| `lib/casos/criar-anotacao.ts` (novo) | POST da anotação, usado pela rota e pelo conector |
+| `lib/casos/edicao/` (novo) | `compute-caso-edit-sync.ts`, `compute-caso-edit-save.ts`, `edit-snapshot.ts` e as funções puras de `report-analise-modal/utils.ts`; os caminhos antigos viram ponte (decisão #4 de [`casos/`](../casos/decisoes.md)) |
+| `lib/conector-claude/mcp/edicao.ts` (novo) | preparar e gravar a edição |
+| `lib/conector-claude/mcp/anotacao.ts` (novo) | anotar |
+| `lib/conector-claude/mcp/{servidor,catalogos,caso,lote}.ts`, `lib/db/claude-conector.ts` | registro das ferramentas, `status_analise`, recusa de código de outro tipo, `tipo: 'edicao'` |
+
+O PATCH parcial já é usado: o Kanban do Painel manda só `{ status }` e a aba Produção só os campos dela.
+
+#### Critérios de aceite
+
+1. Trocar só o projeto: a prévia tem uma linha, o PATCH tem só `Cronograma_id`, e o resto do caso fica igual.
+2. Descrição nova sem um trecho da atual: o trecho aparece em "Linhas que saem".
+3. Alguém muda o dev na tela depois da prévia que troca o dev: a gravação é recusada e diz o valor atual.
+   Se mudou outro campo, grava.
+4. Duas chamadas simultâneas com o mesmo código: um PATCH e uma anotação.
+5. Edição gravada e anotação com erro: a segunda chamada grava só a anotação.
+6. Cada linha da tabela de reports dá o mesmo PATCH de report que a tela, a partir do mesmo report.
+7. Sem `edit-case`: preparar e editar são recusados; anotar funciona com `list-case`.
+8. Caso bloqueado: edição recusada, anotação aceita.
+9. A mesma anotação enviada duas vezes seguidas fica uma vez no caso.
+10. Report com data limite marcado como Requisito Incompleto pela listagem, pela edição (inclusive com a
+    análise já em 21) e pelo conector: a data limite continua a mesma.
+11. Na aba Histórico, a alteração aparece no nome da pessoa conectada.
+
+#### Fora do escopo
+
+- Trocar produto; flags Liberação, Entregue e Atualização Automática; tempos e produção.
+- Marcar duplicado, abrir ocorrência, excluir caso, editar ou excluir anotação.
+- Editar vários casos numa prévia só.
+
+#### Perguntas em aberto
+
+1. ~~**(PO)** As conexões atuais ganham a edição sem reconectar?~~ Respondida (2026-12-16): sim,
+   avisando a squad ao publicar (decisão #41).
+2. ~~**(PO)** Levar um report para Requisito Incompleto limpa a data limite?~~ Respondida (2026-12-16):
+   **não**, em nenhum caminho (decisão #1 de [`reports/`](../reports/decisoes.md)). Correção na Parte 1.
+3. **(dev)** O `PATCH` do legado aceita `NaoPlanejado` e `atribuido_qa: 0` sozinhos, sem os outros campos?
+   Conferir na API de dev na Parte 3.
+
+#### Plano de implementação
+
+Um commit por parte, na `dev`, escopo `(conector-claude)` (a Parte 1 usa `(reports)`):
+
+1. **Correção em Reports, antes do resto:** parar de limpar a data limite ao marcar Requisito Incompleto
+   (decisão #1 de [`reports/`](../reports/decisoes.md)). Pode ser publicada sozinha. Critério 10 (menos o
+   conector). Pontos no código:
+   - `components/reports/hooks/use-report-acoes.tsx`, `executarMarcarIncompleto`: tirar
+     `report_data_limite: null`. É o que a listagem usa.
+   - `components/casos/edicao/save/compute-caso-edit-save.ts`: o ramo `usuarioSelecionouCaso8` (caso vai
+     para 8 com a análise já em 21) devolve `reportFields: { dataLimite: null }`; passa a `undefined`,
+     mantendo o dev 631. Remover também `deveLimparDataLimite`, calculado e não usado.
+   - `components/caso-resumo-modal/caso-resumo-status-actions.tsx`, `buildStatusPayload`: tirar o
+     `report_data_limite: null`. Os botões que usam essa função estão comentados; é para não voltar.
+   - Não mexer em `report-edit-rodape-acoes.tsx`: "Concluir requisito pendente" calcula prazo novo.
+
+   Efeitos a conferir: o report incompleto passa a contar o prazo na listagem (pode aparecer em
+   "Vencidos" em vez de "Sem prazo"); os que já perderam a data continuam sem ela.
+2. **Base compartilhada:** `atualizar-caso.ts`, `criar-anotacao.ts` e `lib/casos/edicao/`, sem mudar
+   comportamento. Conferir na tela: salvar caso, salvar report com mudança de status, anotar.
+3. **Anotação e edição de caso:** as três ferramentas para casos comuns, instruções e `softflow_eu`.
+   Critérios 1 a 5, 7 a 9 e 11.
+4. **Reports no conector:** `status_analise` e as regras da tabela. Critérios 6 e 10.
+5. **Telas e documentação:** textos da autorização e do modal; README no formato padrão; status; avisar
+   o usuário para atualizar a skill `xp-planejar` no Brainiac (passo 7: edição e anotação).
 
 ### Especificação da mudança de 2026-11-25: casos em lote, busca de casos e agenda do dev
 
@@ -970,6 +1248,35 @@ Code:
 - [x] Parte 2: `softflow_agenda` (2026-11-25). `lib/conector-claude/mcp/agenda.ts` (`escolherSprintAtual`, `formatarAgenda` e helpers puros; `montarAgenda` com até 4 linhas da agenda buscadas ao mesmo tempo), `getAgendaDevCatalogo` em `lib/auxiliar/catalogos.ts`, `inicio`/`fim` em `listarProjetos`, ferramenta e linha nas `INSTRUCOES`. Conferido na API de dev: `agenda-dev` com `Cronograma_id` devolve as linhas da sprint (com as contagens dela) e sem ele a agenda geral (`Cronograma_id 0`); para quem não tem casos nos produtos da agenda na sprint, a lista vem vazia (o texto explica e aponta o Painel). Como no Painel, abertos (1 e 2) filtram pela sprint e retornos (4) não; a busca de cada status só acontece quando a contagem da agenda é maior que zero. "Em andamento" usa `status_tempo = INICIADO` dos casos trazidos; se `tem_caso_iniciado` vier marcado e o caso iniciado não estiver entre os 10 trazidos, a linha diz "Há um caso iniciado em <produto>; veja no Painel" (o caso também continua na lista de abertos). Formatação conferida com os dados reais do dev 1809 na sprint 3291 (5 linhas, 18 abertos num produto → 10 + "+8 no Painel", importância decrescente e número crescente no empate), mais um iniciado e um retorno montados; sprint escolhida pela data (3291 em 25/11 e 30/11, nenhuma em 16/12 sem projeto cadastrado); agenda vazia; pelo cliente MCP do SDK, 7 ferramentas, instrução nova e outra pessoa sem `audit-all-users` recusada (decisão #33). A chamada com uma conexão real fica para o teste no Claude
 - [x] Parte 3: lote (`softflow_preparar_casos` e `softflow_abrir_casos`) (2026-11-25). Coluna `tipo` em `claude_previas_caso` (migração `0013_conector_claude_previa_tipo`, **aplicada no banco do `.env` em 2026-11-25** com o ok do usuário; esse banco é o mesmo da produção, e a coluna tem default, então o código publicado segue funcionando), `setPreviaPayload`, `lib/conector-claude/mcp/lote.ts` e as duas ferramentas. Em `caso.ts`, a resolução saiu de `prepararCaso` para `resolverCaso` (sem gravar), com `criarCatalogosCache` para buscar cada catálogo uma vez por requisição; `abrirCaso` recusa prévia de lote e `erroDaApi` não repete a frase quando o legado a manda em `message` e em `errors`. Decidido pelo Claude Code: `pai.novo.resumo` é opcional (padrão `titulo_base`); a linha de origem das partes leva "(lote de N casos, pai X)" e a do pai novo "(caso pai de um lote de N casos)", com o número do pai trocado na abertura; a relação "É FILHO DE" tem descrição "PARTE n/N de: <titulo_base>" e a "É PAI DE", o título da parte; cada parte é aberta e ligada antes da seguinte; depois de começar, a retomada vale mesmo com a prévia vencida. Conferido na API de dev com a sessão do navegador (rota temporária, removida, ligada a uma conexão de teste já revogada, também removida): lote de 3 com pai novo no Softflow, projeto 3278, com o resumo da parte 2 apagado na prévia gravada → parou na parte 2 com pai **104305** e parte 1 **104306** abertos e ligados; restaurado o resumo, a mesma chamada abriu só **104307** e **104308**; a terceira chamada devolveu o mesmo resultado sem criar nada; o pai ficou com as três "É PAI DE", a parte 2 com a importância sobreposta (5) e a linha de origem com o pai; a descrição do pai com a lista das partes. Prévia de 12 partes com pai existente (104305): `PARTE 01/12` a `12/12`, uma parte com dev inexistente bloqueou o lote e a abertura foi recusada. Pelo cliente MCP do SDK: 9 ferramentas, anotações, menos de 2 e mais de 15 casos recusados, sem `create-case`
 - [x] Parte 4: README no formato padrão e status (2026-11-25). A especificação foi para o "Histórico da implementação"; o passo 7 da `xp-planejar` (Brainiac) ficou como pendência para o usuário, em "Testes feitos e pendências"
+
+### Editar caso e anotar (mudança de 2026-12-16)
+
+Fase 0 (2026-12-16): os arquivos e funções citados existem e nenhuma decisão de outra pasta conflita.
+Sem perguntas abertas. As regras de report foram simuladas com `computeCasoEditSync` +
+`computeCasoEditSave` a partir de 7 estados (caso/análise 1/0, 1/20, 1/21, 8/21, 8/0, 10/23, 9/20): a
+tabela da especificação bate, com uma exceção, descrita abaixo. Decidido pelo Claude Code:
+
+- **Exceção da tabela:** com a análise já em 21 e o caso fora do 8, pedir caso 8 leva a análise a `"0"`
+  (o sync limpa a análise 21 quando o status do caso muda), e não a mantém em 21. Vale o código, como a
+  especificação manda; a prévia mostra a mudança com `[automático]`.
+- **Vários campos no mesmo pedido:** as funções esperam uma mudança por vez, como na tela. O conector
+  aplica versão, depois `status`, depois `status_analise`, com o sync entre elas, e só marca como
+  alterado o campo que muda em relação ao passo anterior.
+- **Regra que desfaz um pedido:** se, depois das regras, um campo pedido terminar com outro valor (dev
+  diferente de 631 com caso 8, ou versão normal junto com caso 8 num report que já está no 8), vira
+  "Falta resolver". Generaliza a regra do dev 631 da especificação.
+- **Importância em report** usa o catálogo de `CASO`, como o card de classificação da tela.
+- **Pergunta 3 (dev):** nenhuma tela manda `NaoPlanejado` nem `atribuido_qa: 0` sozinhos (a aba Produção
+  manda o primeiro com tempo e tamanho; o formulário manda o segundo com todos os campos). Testar na
+  Parte 3, junto com `InformacoesAdicionais` e `Modulo` vazios: o `PUT` de produção do legado ignora
+  texto vazio (decisão #9 de [`casos/`](../casos/decisoes.md)), e o `PATCH` pode fazer o mesmo.
+
+- [x] Fase 0 (2026-12-16)
+- [x] Parte 1: data limite não é limpa ao marcar Requisito Incompleto (`(reports)`) (2026-12-16). `use-report-acoes.tsx`, `compute-caso-edit-save.ts` e `caso-resumo-status-actions.tsx`. Conferido com eslint, build e a simulação dos 7 estados (nenhum resultado traz mais `dataLimite`; o dev 631 continua). Conferido na tela com a API de dev: 105390 pela listagem e 105472 pela edição foram para caso 8, análise 21 e dev 631 com a data limite intacta; na listagem, os incompletos aparecem agrupados por prazo. O caso "análise já em 21" do critério 10 só foi conferido na simulação
+- [x] Parte 2: base compartilhada (`atualizar-caso.ts`, `criar-anotacao.ts`, `lib/casos/edicao/`) (2026-12-16). As funções puras de `report-analise-modal/utils.ts` foram para `lib/casos/edicao/report-analise.ts`; os caminhos antigos são pontes. Simulação dos 7 estados idêntica à da Parte 1, eslint e build. Na tela, com a API de dev: report 105472 de volta a Aberto (caso 8 → 1, análise 21 → 0, data limite intacta), caso 105634 salvo com texto novo em Informações adicionais e anotação criada. Não testada a conclusão de report, para não mandar DM a pessoas reais. Já respondido para a Parte 3: `PATCH` só com `InformacoesAdicionais: ""` limpa o campo (volta `null`) e não mexe no resto
+- [x] Parte 3: anotação e edição de caso (2026-12-16). `lib/conector-claude/mcp/anotacao.ts` e `edicao.ts`, as três ferramentas em `servidor.ts`, as duas linhas nas `INSTRUCOES`, "Pode editar casos" no `softflow_eu` e `recusaPorTipo` em `caso.ts` (código de um tipo usado na ferramenta de outro diz qual chamar). `tipo = 'edicao'` sem migração; a prévia guarda o PATCH, o valor anterior de cada campo, a anotação e o andamento. `atualizarCaso` recebe `ultimaAnotacao`, para a DM de report concluído levar a anotação da própria edição. Decidido pelo Claude Code: prévia com pendência e nenhuma mudança válida não gera código; resumo com quebra de linha vira uma linha só; sem resposta do legado no PATCH, repetir o código confere o caso e, se os campos já têm o valor novo, só termina o que falta. **Report é recusado por `softflow_preparar_edicao` até a Parte 4** (a anotação já vale para report). Conferido com a API simulada (cliente MCP em memória, 30 cenários: critérios 1 a 5, 7, 8 e 9, prévia vencida, recusa do legado, códigos de outro tipo, sem resposta) e com a API de dev no caso 105634, com as prévias em memória para não gravar no banco da produção: cada campo menos categoria e origem, três gravações simultâneas (um PATCH e uma anotação), conflito com edição no meio, repetição do código e anotação repetida. O caso voltou ao estado original; sobraram nele as duas anotações de teste. Resposta da pergunta 3: `NaoPlanejado`, `atribuido_qa: 0` e `Modulo: ""` sozinhos funcionam e não mexem em mais nada (QA volta com id `"0"`, módulo volta `null`). `data_anotacao` vem na hora de São Paulo. Falta a gravação e a releitura da prévia `pe_` no Postgres de verdade, que só o conector conectado exercita
+- [x] Parte 4: reports no conector (2026-12-16). `lib/casos/edicao/aplicar-edicao-report.ts` (função pura: aplica versão, status e análise, com `computeCasoEditSync` entre os passos e `computeCasoEditSave` no fim), `buildReportUpdateFields` tirado de `buildCasoUpdatePayload` (a tela e o conector montam os `report_*` no mesmo lugar), `status_analise` em `softflow_buscar_opcoes` e `softflow_preparar_edicao`, `[automático]` e avisos na prévia (DM ao concluir, incompleto sem anotação, ocorrência na tela). Decidido pelo Claude Code: a prévia mostra também a conclusão e o responsável pela análise quando mudam; a hora da conclusão é a da gravação, não a da prévia; versão nova junto com o status que o report já tem respeita os dois pedidos (na tela, voltar o status ao valor original no mesmo formulário é ignorado), o que substitui o exemplo "versão normal junto com caso 8" da Fase 0; trocar o dev repetindo o status 8 ou a análise 21 que o report já tem é aceito, como na tela, porque a regra do dev 631 só vale quando o status muda. A análise 25 (Não procedente) segue o código da tela: não muda o caso nem a conclusão. Conferido com a API simulada: 204 combinações (12 estados × 17 pedidos) com os mesmos status, dev e `report_*` de uma simulação do formulário, nenhuma com `report_data_limite`, fora os 3 casos da versão com o status atual; conflitos, Duplicado recusado, DM com a anotação da edição. Na API de dev, report 105472: análise 23, BACKLOG, caso 8, análise 20 com caso em 8, análise 21 e a volta ao estado original, com a data limite intacta em todos os passos. Conclusão de report só na simulação, para não mandar DM a pessoas reais
+- [x] Parte 5: telas e documentação (2026-12-16). `podeEditarCaso` e `podeAnotar` na página de autorização e no `GET /api/db/claude-conexao`; lista de permissões com os dois itens novos, "Excluir casos" em "Não vai poder" e o aviso amarelo só com o que o perfil não permite; modal com "Pode abrir casos: Sim · Editar: Sim". Também atualizados, porque ficariam errados: a coluna escura do modal ("Nenhum caso é criado ou editado sem você confirmar", e os itens de edição e anotação) e o texto do Desconectar. Conferido no navegador com o perfil real e com perfis simulados (só `list-case` e nenhum), em 800px e 390px, e o modal em 1280px e 390px. README no formato padrão, contexto e status
 
 ### Plano de implementação (original)
 

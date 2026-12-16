@@ -156,6 +156,10 @@ function ListaConexoes({
         Pode abrir casos:{" "}
         <strong className="font-semibold text-text-primary">
           {data.podeAbrirCaso ? "Sim" : "Não"}
+        </strong>{" "}
+        · Editar:{" "}
+        <strong className="font-semibold text-text-primary">
+          {data.podeEditarCaso ? "Sim" : "Não"}
         </strong>
         . O que cada conexão pode fazer segue o seu perfil no Softflow.
       </p>
