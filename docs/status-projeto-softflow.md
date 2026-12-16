@@ -55,7 +55,8 @@ coberto.
   testes das regras, no dev server e no navegador (1280 e 390 px). Sem migração. **O login real no ChatGPT e
   no Codex ainda não foi testado**. Falta testar os dois em produção, reconectar
   o Claude e o Claude Code (os metadados mudaram), conferir os nomes do menu do ChatGPT e o plano da squad,
-  perguntar à Squad IA sobre o Brainiac e receber os logos oficiais da OpenAI. Ver
+  perguntar à Squad IA sobre o Brainiac e publicar o símbolo oficial da OpenAI nas telas (na `dev`, decisão
+  #49, conferido no navegador nos dois temas). Ver
   [`conector-claude/`](conector-claude/README.md).
 
 - **Conector do Claude: editar caso e anotar** (2026-12-16, publicado no mesmo dia). `softflow_preparar_edicao` e
