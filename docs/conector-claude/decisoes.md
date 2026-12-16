@@ -276,3 +276,17 @@ Claude, 2026-11-19, com protótipo em [`prototipo/`](prototipo/).
     que copiar fica dentro do passo). **Por quê:** quatro abas não cabem bem e duas formas da mesma tela
     não ajudam; com tudo recolhido, o sheet cabe sem rolagem a partir de 720 px de altura. Protótipo
     aprovado pelo usuário em 2026-12-16.
+
+46. **A nota do ChatGPT no sheet fica genérica ("Depende do plano do ChatGPT…"), e o plano da squad se
+    confirma no teste real, depois de publicar.** **Por quê:** a OpenAI não diz com clareza quais planos
+    aceitam um conector próprio que grava, o plano não muda nada no login, e o ChatGPT só alcança o endereço
+    público. Escolha do usuário em 2026-12-16 (opção B da P5).
+
+47. **Os passos do Brainiac no sheet ficam só para o Claude, com o aviso de que ChatGPT e Codex ainda serão
+    confirmados; a entrega não espera a Squad IA.** **Por quê:** o Client ID do Brainiac é do Claude, e abrir
+    ou editar caso não depende dele. Escolha do usuário em 2026-12-16 (opção B da P6).
+
+48. **Os passos do ChatGPT seguem a página atual da OpenAI (Plugins → + → Add custom MCP server → Create as a
+    plugin → instalar), não os do protótipo, e são conferidos no ChatGPT real antes de divulgar.** Ajusta o
+    texto do protótipo aprovado na decisão #45. **Por quê:** é a fonte mais recente, e ela não fala mais em
+    ligar o Developer mode nas configurações. Escolha do usuário em 2026-12-16 (opção A da P7).
