@@ -9,12 +9,12 @@
 > Publicados na `master` em 2026-12-01: contexto do Brainiac (decisões #16 a #21), consulta completa do
 > caso + Claude Code (decisões #22 a #26) e casos em lote, busca e agenda do dev (decisões #27 a #33).
 >
-> **Na `dev`, ainda não publicado** (2026-12-16): editar caso e report e escrever anotação (decisões
-> #34 a #41). Sem migração e sem variável nova. Ao publicar, **avisar a squad**: quem já está conectado
-> ganha a edição sem reconectar (decisão #41). Ver "Testes feitos e pendências".
+> **Publicado na `master` em 2026-12-16 (PR #9):** editar caso e report e escrever anotação (decisões
+> #34 a #41). Sem migração e sem variável nova. **Avisar a squad**: quem já estava conectado ganhou a
+> edição sem reconectar (decisão #41). Ver "Testes feitos e pendências".
 >
-> **Também na `dev`, ainda não publicado** (2026-12-16): ChatGPT e Codex e o sheet "Assistentes de IA"
-> (decisões #42 a #48). Sem migração e sem variável nova. Publicar as duas partes juntas. O login de ponta
+> **Publicado na `master` em 2026-12-16 (merge `c954422`):** ChatGPT e Codex e o sheet "Assistentes de IA"
+> (decisões #42 a #48). Sem migração e sem variável nova. O login de ponta
 > a ponta no ChatGPT e no Codex **ainda não foi testado**: ver "Testes feitos e pendências".
 >
 > Onde este documento diz "o Claude", vale para os quatro clientes, salvo quando o texto cita um deles.
@@ -396,8 +396,9 @@ Pendente:
 - **ChatGPT e Codex** (2026-12-16), conferido na `dev`: endereços e tipos (12 aceitos, 24 recusados), linha de
   origem, metadados e recusas do registro; sheet sem conexão, com uma, duas e quatro, erro, carregando,
   perfis sem permissão, desconectar, tema escuro e 390 px, com os dados trocados só no navegador; autorização
-  com ChatGPT, Codex e Claude Code por uma rota temporária, já removida, e o erro na rota real. **Falta**, e só
-  dá para fazer **depois de publicar**: (a) ChatGPT de ponta a ponta: conectar, consultar, preparar e abrir
+  com ChatGPT, Codex e Claude Code por uma rota temporária, já removida, e o erro na rota real. Publicado em
+  2026-12-16 e conferido no domínio público: metadados com o emissor, `401` do `/api/mcp`, registro com
+  endereço desconhecido recusado e a tela de erro da autorização. **Falta**, agora em produção: (a) ChatGPT de ponta a ponta: conectar, consultar, preparar e abrir
   (critério 1), o que também mostra se o plano da squad grava (decisão #46) e os nomes do menu (decisão #48). A
   OpenAI não documenta o que o ChatGPT manda no registro; se for recusado, procurar "Registro recusado" no
   log; (b) Codex pela CLI e pela extensão (critério 2); o registro só foi conferido no código-fonte dele;

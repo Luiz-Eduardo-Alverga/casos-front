@@ -43,27 +43,27 @@ coberto.
 
 ## 🟡 Implementado, ainda não testado de ponta a ponta
 
-- **Reports: Requisito Incompleto não limpa mais a data limite** (2026-12-16, na `dev`). Vale para a
+- **Reports: Requisito Incompleto não limpa mais a data limite** (2026-12-16, publicado no mesmo dia). Vale para a
   listagem e a edição (decisão #1 de [`reports/`](reports/decisoes.md)). O report incompleto passa a
   contar prazo na listagem e pode aparecer em "Vencidos"; os que já perderam a data continuam sem ela.
   Conferido com eslint, build e na tela com a API de dev, pela listagem e pela edição: a data continuou
-  a mesma. Falta publicar.
+  a mesma. Falta conferir em produção.
 
-- **Conector: ChatGPT e Codex e o sheet "Assistentes de IA"** (2026-12-16, na `dev`). O login aceita os dois,
+- **Conector: ChatGPT e Codex e o sheet "Assistentes de IA"** (2026-12-16, publicado no mesmo dia). O login aceita os dois,
   cada um com conexão própria e o nome na linha de origem do caso ("Aberto pelo ChatGPT…"); o modal virou um
   sheet com as quatro conexões e a autorização mostra quem está conectando (decisões #42 a #48). Conferido com
   testes das regras, no dev server e no navegador (1280 e 390 px). Sem migração. **O login real no ChatGPT e
-  no Codex não foi testado**: o ChatGPT só alcança o endereço público. Falta publicar, testar os dois, reconectar
+  no Codex ainda não foi testado**. Falta testar os dois em produção, reconectar
   o Claude e o Claude Code (os metadados mudaram), conferir os nomes do menu do ChatGPT e o plano da squad,
   perguntar à Squad IA sobre o Brainiac e receber os logos oficiais da OpenAI. Ver
   [`conector-claude/`](conector-claude/README.md).
 
-- **Conector do Claude: editar caso e anotar** (2026-12-16, na `dev`). `softflow_preparar_edicao` e
+- **Conector do Claude: editar caso e anotar** (2026-12-16, publicado no mesmo dia). `softflow_preparar_edicao` e
   `softflow_editar_caso` mudam textos, planejamento, pessoas e status de casos e reports, com prévia
   "de → para", recusa se alguém mudou o campo depois da prévia e, em report, as mesmas regras da tela.
   `softflow_anotar_caso` grava a anotação direto. A autorização e o modal mostram as permissões novas.
-  Conferido com a API simulada, na API de dev e no navegador. Sem migração. Falta publicar avisando a
-  squad (quem já está conectado ganha a edição sem reconectar, decisão #41), testar com uma conexão
+  Conferido com a API simulada, na API de dev e no navegador. Sem migração. Falta avisar a
+  squad (quem já estava conectado ganhou a edição sem reconectar, decisão #41), testar com uma conexão
   real no Claude, concluir um report pelo conector (DM) e ajustar o passo 7 da skill `xp-planejar` no
   Brainiac. Ver [`conector-claude/`](conector-claude/README.md).
 
